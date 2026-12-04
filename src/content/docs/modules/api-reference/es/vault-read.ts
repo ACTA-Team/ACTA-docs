@@ -28,7 +28,8 @@ Las lecturas identifican la bóveda por **\`owner\`** (más un **\`userSalt\`** 
 Todos los endpoints de lectura requieren una API key válida (header \`X-ACTA-Key\`).
 
 - **\`list-vc-ids\`** y **\`get-vc\`** requieren además que \`owner\` coincida con el \`wallet_address\` vinculado a tu API key (las keys con rol admin están exentas), porque enumeran y devuelven contenidos de credenciales descifrados.
-- **\`verify-vc\`** y las lecturas GET están abiertas a **cualquier API key válida**, para que terceros puedan verificar credenciales y leer metadatos públicos de la bóveda.
+- **\`verify-vc\`** y las lecturas GET están abiertas a **cualquier API key válida**, para que terceros puedan verificar credenciales y leer metadatos públicos de la bóveda. Excepción: si tu key tiene scopes, \`vc-count\` también requiere \`credentials:read\` (igual que \`list-vc-ids\` y \`get-vc\`).
+- **Rate limits:** las lecturas \`POST\` (\`list-vc-ids\`, \`get-vc\`, \`verify-vc\`) usan el stack de escritura, así que cada llamada también cuenta contra tu límite de **escritura** (20/min para una key standard). Los verificadores que revisan muchas credenciales deben espaciar las llamadas.
 
 ## Listar IDs de VC
 

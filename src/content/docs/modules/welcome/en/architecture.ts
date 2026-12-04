@@ -9,6 +9,7 @@ export const architecture: DocPage = {
     "Vault Factory (vc-vault-factory)",
     "Vault Contract (vc-vault)",
     "API Layer",
+    "Product Backend (acta-backend)",
     "Storage",
     "Identity Model",
     "Contract Addresses",
@@ -57,10 +58,20 @@ RESTful API providing:
 
 All endpoints support both mainnet and testnet automatically via \`NETWORK_TYPE\` configuration.
 
+### Product Backend (acta-backend)
+
+Since acta-api 1.2.0, everything that serves ACTA's own products runs in a separate service, **acta-backend** (\`sandbox-backend.acta.build\` for testnet, \`production-backend.acta.build\` for mainnet):
+
+- **Wallet sign-in**: \`/auth/challenge\` and \`/auth/verify\` issue the wallet session token (12 hours) that the credentials API accepts as a standard-role credential
+- **API key minting**: self-service keys are created here, after a wallet signature, and bound to that wallet
+- **Share links**, **notifications**, and **issuance codes**
+
+The credentials API stays the only service that touches the chain; integrators normally only need it.
+
 ### Storage
 
-- **On-chain**: Credential hashes and status metadata (Soroban smart contracts)
-- **Off-chain**: Encrypted credential payloads (owner-controlled vaults)
+- **On-chain**: the credential payload, encrypted with AES-256-GCM, stored inside the owner's vault contract, together with its status (valid / revoked) and vault metadata. Nothing is stored in plaintext on-chain
+- **Off-chain**: hashed API keys and time-limited sealed share-link copies (see **[Security & Data Model](doc:security)**)
 
 ## Identity Model
 
@@ -80,13 +91,13 @@ did:stellar:{network}:{address}
 **Mainnet**
 
 - **vc-vault-factory**: \`CCWNZ6UMUXCDOVP2TWOPVLI4KP4VY4YF7VKPN6XLYVHNFAT24NDB33CX\`
-- **did:stellar registry**: \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\`
+- **did:stellar registry** (v0.2.0): \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\`
 - **vc-vault template WASM hash**: \`2bd0323a98acb8469606808368da6c79824f2dd8391494b94ddbeb3d22c1a957\`
 
 **Testnet**
 
 - **vc-vault-factory**: \`CDRFQRIP4FA3WMPWCSAM3XEY6EM6EGKRYZRSCSVZ5NHCF6AGEVR2XEPQ\`
-- **did:stellar registry**: \`CB7ATU7SF5QUKJMSULJDJVWJZVDXC23HTZX6NFUDTSFPVT6MA575NNZJ\`
+- **did:stellar registry** (v0.3.0): \`CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK\`
 - **vc-vault template WASM hash**: \`2bd0323a98acb8469606808368da6c79824f2dd8391494b94ddbeb3d22c1a957\`
 
 > The \`vc-vault\` contract has **no standalone contract ID**: it is a template WASM instantiated per owner by the factory.

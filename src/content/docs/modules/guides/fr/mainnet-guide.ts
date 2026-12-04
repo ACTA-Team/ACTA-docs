@@ -53,7 +53,7 @@ Le SDK déduit le réseau de l'URL. Si vous utilisez des clés via variables d'e
 
 ## 2. Créer une API key mainnet
 
-Les clés sont **par réseau** : votre clé testnet ne fonctionne pas sur mainnet. Dans le [dApp ACTA](https://dapp.acta.build), basculez le réseau sur **Mainnet** dans les Paramètres, puis créez la clé dans **API Keys**. Mêmes règles que sur testnet : une clé par wallet, affichée une seule fois, expiration de 6 mois.
+Les clés sont **par réseau** : votre clé testnet ne fonctionne pas sur mainnet. Dans le [dApp ACTA](https://dapp.acta.build), basculez le réseau sur **Mainnet** dans les Paramètres, puis créez la clé dans **API Keys**. Mêmes règles que sur testnet : jusqu'à 5 clés actives par wallet, affichée une seule fois, sans expiration.
 
 ## 3. Approvisionner l'émetteur en USDC
 

@@ -42,7 +42,7 @@ Deploys (and initializes) the owner's vault **through the factory**. The factory
 - **owner** (required): Vault owner address (G...).
 - **didUri** (required): DID URI stored for the vault owner.
 - **userSalt** (optional): 32-byte salt selecting which vault for this owner. Defaults to 32 zero bytes (one canonical vault per owner).
-- **sourcePublicKey** (required): Transaction source that signs the prepared XDR.
+- **sourcePublicKey** (optional): Transaction source that signs the prepared XDR. Defaults to \`owner\` (or the relayer when \`owner\` is a \`C...\` contract).
 
 **Request Body (Submit):**
 
@@ -164,7 +164,9 @@ Updates the DID URI stored for the owner's vault. Signed by the **vault owner**.
 
 ### POST /contracts/vault/push
 
-Moves a credential from one factory-deployed vault to another vault **with the same owner** (for example, between an owner's canonical vault and a salted vault). The credential is written to the destination vault and removed from the source vault. \`fromOwner\` must match the wallet bound to your API key.
+Calls the source vault's \`push(vc_id, dest_vault)\`, which copies a credential into another factory-deployed vault and removes it from the source. \`fromOwner\` must match the wallet bound to your API key.
+
+> **Current limitation:** the \`vc-vault\` contract only accepts a destination vault **with the same owner** (\`PushOwnerMismatch\` otherwise), and the API derives both vaults from \`fromOwner\` / \`toOwner\` with the **same** \`userSalt\`. With the same owner and the same salt, source and destination resolve to the same vault, so this endpoint cannot move a credential between two of your vaults today. There is no field to name a different destination vault.
 
 **Request Body (Prepare):**
 
@@ -178,7 +180,7 @@ Moves a credential from one factory-deployed vault to another vault **with the s
 }
 \`\`\`
 
-- **sourcePublicKey** (required): must be \`fromOwner\` (the source vault admin signs).
+- **sourcePublicKey** (required): must be \`fromOwner\` (the source vault admin signs). Omitting it returns \`400 sourcePublicKey_required\`.
 
 **Responses:** Prepare returns \`{ xdr, network }\`; Submit returns \`{ tx_id }\`.
 
@@ -186,7 +188,7 @@ Moves a credential from one factory-deployed vault to another vault **with the s
 
 ### POST /contracts/vault/revoke-vault
 
-Completely revokes the owner's vault. **Irreversible**: all writes into the vault are blocked afterwards.
+Completely revokes the owner's vault. **Irreversible**: issuance and other vault writes are blocked afterwards. The owner can still revoke credentials that are already in the vault.
 
 **Request Body (Prepare):**
 
@@ -266,6 +268,6 @@ All write endpoints follow the same pattern:
 **Common Parameters:**
 - **owner** (required): Vault owner address (G...)
 - **userSalt** (optional): 32-byte salt selecting the owner's vault; defaults to 32 zero bytes (one canonical vault per owner)
-- **sourcePublicKey** (required): Transaction source that will sign (must be an authorized signer)
+- **sourcePublicKey**: Transaction source that will sign. Optional on \`create\`, \`deny-issuer\`, \`allow-issuer\` and \`set-vault-did\` (defaults to \`owner\`); **required** on \`push\`, \`revoke-vault\` and \`set-new-owner\`
     `,
 };

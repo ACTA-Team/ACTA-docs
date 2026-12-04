@@ -59,10 +59,10 @@ A key can optionally be narrowed to a subset of what its role allows:
 | Scope | Allows |
 | --- | --- |
 | \`credentials:issue\` | Issue and batch-issue credentials |
-| \`credentials:read\` | Read a vault's credential list and payloads |
+| \`credentials:read\` | Read a vault's credential list, payloads and credential count |
 | \`credentials:revoke\` | Revoke a credential |
 | \`vault:write\` | Create a vault and push credentials into it |
-| \`vault:admin\` | Change vault ownership, DID and issuer permissions |
+| \`vault:admin\` | Change vault ownership, DID and issuer permissions, and revoke the vault |
 | \`sponsor\` | Pay for someone else's vault deployment |
 
 Choose them when creating the key. An integration that issues but must never

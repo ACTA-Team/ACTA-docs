@@ -46,7 +46,7 @@ See **[Credentials SDK Overview](doc:sdk-overview)** and the hook pages for deta
 
 Connect Stellar wallets for user authentication and transaction signing:
 
-1. **Wallet UI**: Integrate a Stellar wallet adapter - **[Stellar Wallets Kit](https://stellarwalletskit.dev)** covers Freighter, Albedo, WalletConnect, and more.
+1. **Wallet UI**: Integrate a Stellar wallet adapter - **[Stellar Wallets Kit](https://stellarwalletskit.dev)** covers Freighter, Albedo, xBull, WalletConnect, and more.
 2. **Connect wallet**: User connects Freighter or another supported Stellar wallet.
 3. **Sign transactions**: Use ACTA’s transaction preparation endpoints from **[Vault Operations (Write)](doc:api-vault-write)** and **[Credential Operations](doc:api-credentials)**; your \`signTransaction\` callback signs the unsigned XDR the API returns.
 

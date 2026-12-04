@@ -46,7 +46,7 @@ Consultez le **[Credentials SDK](doc:sdk-overview)** et les pages des hooks pour
 
 Connectez des wallets Stellar pour l'authentification des utilisateurs et la signature des transactions :
 
-1. **UI de wallet** : intégrez un adaptateur de wallet Stellar - **[Stellar Wallets Kit](https://stellarwalletskit.dev)** couvre Freighter, Albedo, WalletConnect et plus encore.
+1. **UI de wallet** : intégrez un adaptateur de wallet Stellar - **[Stellar Wallets Kit](https://stellarwalletskit.dev)** couvre Freighter, Albedo, xBull, WalletConnect et plus encore.
 2. **Connexion du wallet** : l'utilisateur connecte Freighter ou un autre wallet Stellar pris en charge.
 3. **Signature des transactions** : utilisez les endpoints de préparation de transactions d'ACTA depuis les **[Opérations de Coffre (Écriture)](doc:api-vault-write)** et les **[Opérations de Credentials](doc:api-credentials)** ; votre callback \`signTransaction\` signe le XDR non signé renvoyé par l'API.
 

@@ -28,7 +28,8 @@ Les lectures identifient le coffre par **\`owner\`** (plus un **\`userSalt\`** o
 Tous les endpoints de lecture exigent une API key valide (en-tête \`X-ACTA-Key\`).
 
 - **\`list-vc-ids\`** et **\`get-vc\`** exigent en plus que \`owner\` corresponde à la \`wallet_address\` liée à votre API key (les clés de rôle admin sont exemptées), car ils énumèrent et renvoient le contenu déchiffré des credentials.
-- **\`verify-vc\`** et les lectures GET sont ouverts à **toute API key valide**, afin que des tiers puissent vérifier des credentials et lire les métadonnées publiques du coffre.
+- **\`verify-vc\`** et les lectures GET sont ouverts à **toute API key valide**, afin que des tiers puissent vérifier des credentials et lire les métadonnées publiques du coffre. Exception : si votre clé porte des scopes, \`vc-count\` exige aussi \`credentials:read\` (comme \`list-vc-ids\` et \`get-vc\`).
+- **Rate limits :** les lectures \`POST\` (\`list-vc-ids\`, \`get-vc\`, \`verify-vc\`) passent par la pile d'écriture : chaque appel compte donc aussi dans votre limite d'**écriture** (20/min pour une clé standard). Les vérificateurs qui contrôlent beaucoup de credentials doivent espacer leurs appels.
 
 ## Lister les IDs de VC
 

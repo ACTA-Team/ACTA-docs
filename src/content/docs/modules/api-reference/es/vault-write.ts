@@ -42,7 +42,7 @@ Despliega (e inicializa) la bóveda del owner **a través del factory**. El fact
 - **owner** (requerido): Dirección del propietario de la bóveda (G...).
 - **didUri** (requerido): URI del DID almacenado para el owner de la bóveda.
 - **userSalt** (opcional): salt de 32 bytes que selecciona qué bóveda para este owner. Por defecto son 32 bytes en cero (una bóveda canónica por owner).
-- **sourcePublicKey** (requerido): Fuente de transacción que firma el XDR preparado.
+- **sourcePublicKey** (opcional): Fuente de transacción que firma el XDR preparado. Por defecto \`owner\` (o el relayer cuando \`owner\` es un contrato \`C...\`).
 
 **Cuerpo de solicitud (Submit):**
 
@@ -164,7 +164,9 @@ Actualiza el DID URI almacenado para la bóveda del owner. Firmado por el **prop
 
 ### POST /contracts/vault/push
 
-Mueve una credencial de una bóveda desplegada por el factory a otra bóveda **con el mismo propietario** (por ejemplo, entre la bóveda canónica de un owner y una bóveda con salt). La credencial se escribe en la bóveda de destino y se elimina de la bóveda de origen. \`fromOwner\` debe coincidir con la wallet vinculada a tu API key.
+Llama a \`push(vc_id, dest_vault)\` de la bóveda de origen, que copia una credencial a otra bóveda desplegada por el factory y la elimina del origen. \`fromOwner\` debe coincidir con la wallet vinculada a tu API key.
+
+> **Limitación actual:** el contrato \`vc-vault\` solo acepta una bóveda de destino **con el mismo propietario** (si no, \`PushOwnerMismatch\`), y la API deriva ambas bóvedas de \`fromOwner\` / \`toOwner\` con el **mismo** \`userSalt\`. Con el mismo owner y el mismo salt, origen y destino resuelven a la misma bóveda, así que hoy este endpoint no puede mover una credencial entre dos de tus bóvedas. No hay un campo para indicar otra bóveda de destino.
 
 **Cuerpo de solicitud (Prepare):**
 
@@ -178,7 +180,7 @@ Mueve una credencial de una bóveda desplegada por el factory a otra bóveda **c
 }
 \`\`\`
 
-- **sourcePublicKey** (requerido): debe ser \`fromOwner\` (firma el admin de la bóveda de origen).
+- **sourcePublicKey** (requerido): debe ser \`fromOwner\` (firma el admin de la bóveda de origen). Si se omite, responde \`400 sourcePublicKey_required\`.
 
 **Respuestas:** Prepare devuelve \`{ xdr, network }\`; Submit devuelve \`{ tx_id }\`.
 
@@ -186,7 +188,7 @@ Mueve una credencial de una bóveda desplegada por el factory a otra bóveda **c
 
 ### POST /contracts/vault/revoke-vault
 
-Revoca completamente la bóveda del owner. **Irreversible**: después, todas las escrituras en la bóveda quedan bloqueadas.
+Revoca completamente la bóveda del owner. **Irreversible**: después, la emisión y las demás escrituras en la bóveda quedan bloqueadas. El owner todavía puede revocar las credenciales que ya están en la bóveda.
 
 **Cuerpo de solicitud (Prepare):**
 
@@ -266,6 +268,6 @@ Todos los endpoints de escritura siguen el mismo patrón:
 **Parámetros comunes:**
 - **owner** (requerido): Dirección del propietario de la bóveda (G...)
 - **userSalt** (opcional): salt de 32 bytes que selecciona la bóveda del owner; por defecto son 32 bytes en cero (una bóveda canónica por owner)
-- **sourcePublicKey** (requerido): Fuente de transacción que firmará (debe ser firmante autorizado)
+- **sourcePublicKey**: Fuente de transacción que firmará. Opcional en \`create\`, \`deny-issuer\`, \`allow-issuer\` y \`set-vault-did\` (por defecto \`owner\`); **requerido** en \`push\`, \`revoke-vault\` y \`set-new-owner\`
     `,
 };

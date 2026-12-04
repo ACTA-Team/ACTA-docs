@@ -29,7 +29,7 @@ npm install @acta-team/did-stellar
 - Dual **ESM + CJS** build with TypeScript declarations.
 - Subpath exports: \`@acta-team/did-stellar/resolver\` (resolution only, smaller bundle) and \`@acta-team/did-stellar/hooks\` (React).
 - React is an **optional** peer dependency (only needed for the hook).
-- Works against the public defaults out of the box: Stellar RPC URLs and registry contract ids for both networks are built in.
+- Ships built-in defaults for the Stellar RPC URLs and registry contract ids of both networks. **On testnet, version 0.1.2 still defaults to the previous registry** (\`CB7ATU7...NNZJ\`); the live one is \`CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK\`. Pass \`registryContractId\` explicitly on testnet until a release updates the default (see below). The mainnet default is correct.
 
 ## What's inside
 
@@ -65,10 +65,12 @@ const publicKey = await ed.getPublicKeyAsync(privateKey);
 const publicKeyMultibase = encodeMultikey("Ed25519", publicKey);
 
 // 2. Mint the DID and prepare the registration transaction
+const TESTNET_REGISTRY = "CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK";
 const did = buildDidStellar("testnet", generateDidId());
 const prepared = await prepareRegisterDidXdr({
   did,
   sourcePublicKey: "G...", // the controller wallet
+  registryContractId: TESTNET_REGISTRY, // needed on testnet with 0.1.2
   record: {
     controller: "G...",
     authentication: [{ publicKeyMultibase }],
@@ -95,7 +97,8 @@ The controller wallet signs the **transaction**; the Ed25519 key goes **inside t
 import { resolveDidStellar } from "@acta-team/did-stellar/resolver";
 
 const result = await resolveDidStellar(
-  "did:stellar:testnet:znfxngsh46vkyqu6inrx4omphi"
+  "did:stellar:testnet:znfxngsh46vkyqu6inrx4omphi",
+  { registryContractId: "CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK" }
 );
 // result.didDocument, result.didDocumentMetadata, result.didResolutionMetadata
 \`\`\`
@@ -106,11 +109,15 @@ For ecosystems built on the DIF \`did-resolver\` package:
 import { Resolver } from "did-resolver";
 import { getResolver } from "@acta-team/did-stellar/resolver";
 
-const resolver = new Resolver({ ...getResolver() });
+const resolver = new Resolver({
+  ...getResolver({
+    testnetRegistryContractId: "CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK",
+  }),
+});
 const result = await resolver.resolve("did:stellar:mainnet:...");
 \`\`\`
 
-Both accept overrides for \`rpcUrl\` and \`registryContractId\` per network.
+\`resolveDidStellar\` and every \`prepare*Xdr\` helper accept \`rpcUrl\` and \`registryContractId\`; \`getResolver\` takes them per network (\`testnetRpcUrl\`, \`mainnetRpcUrl\`, \`testnetRegistryContractId\`, \`mainnetRegistryContractId\`).
 
 ## React hook (useDid)
 
@@ -123,6 +130,7 @@ const { register, update, transfer, deactivate, resolve, getRecord } =
 const { txId } = await register({
   did,
   sourcePublicKey: "G...",
+  registryContractId: TESTNET_REGISTRY, // needed on testnet with 0.1.2
   record,
   sign: async (xdr, { networkPassphrase }) => {
     // any Stellar wallet: Freighter, Albedo, WalletConnect...
@@ -143,13 +151,27 @@ import { ActaDidClient } from "@acta-team/did-stellar";
 const client = new ActaDidClient({ baseUrl: "https://did.acta.build" });
 
 const resolution = await client.resolve(did);
-const record = await client.getDidRecord(did);
-const prepared = await client.prepareRegister({
-  record,
-  network: "testnet",
-  sourcePublicKey: "G...",
-});
-const { txId } = await client.submit({ signedXdr });
+const { record } = await client.getDidRecord(did);
+\`\`\`
+
+The client's read methods (\`resolve\`, \`resolveDocument\`, \`getDidRecord\`) work as shown. Its write helpers in 0.1.2 do **not** match the API: \`prepareRegister\` sends no \`did\` and \`submit\` sends no \`network\`, and the service requires both, so those two calls fail with \`did_invalid\` / \`network_invalid\`. Until a fixed release, register with \`prepareRegisterDidXdr\` + \`submitSignedXdr\` (above), or call the [HTTP endpoints](doc:did-registry) directly:
+
+\`\`\`ts
+const base = "https://did.acta.build";
+
+const prepared = await fetch(\`\${base}/v1/dids/stellar\`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ did, sourcePublicKey: "G...", record }),
+}).then(r => r.json()); // { xdr, network, networkPassphrase }
+
+// ...sign prepared.xdr with the controller wallet...
+
+const { txId } = await fetch(\`\${base}/v1/dids/stellar/submit\`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ signedXdr, network: prepared.network }),
+}).then(r => r.json());
 \`\`\`
 
 ## Proof of Control
@@ -160,6 +182,7 @@ Verify that a party controls a DID (e.g. DID login) without any transaction:
 import {
   buildChallenge,
   generateNonce,
+  resolveDidStellar,
   verifyProofOfControl,
 } from "@acta-team/did-stellar";
 
@@ -172,15 +195,21 @@ const challenge = buildChallenge({
 
 // ...the signer canonicalizes (JCS) and signs with an authentication key...
 
+const { didDocument } = await resolveDidStellar(did, {
+  registryContractId: TESTNET_REGISTRY, // testnet only, see above
+});
+
 const result = await verifyProofOfControl({
   challenge,
-  signature,
-  isNonceFresh: async nonce => myNonceStore.checkAndBurn(nonce),
+  signature, // base64url, no padding
+  didDocument, // the resolved document (required)
+  expectedDomain: "myapp.com", // must equal challenge.domain (required)
+  isNonceFresh: async (nonce, did) => myNonceStore.checkAndBurn(nonce, did),
 });
 // result: { valid, reason?, matchedKeyId? }
 \`\`\`
 
-Checks run in spec order: timestamp within a 5-minute window, domain match, nonce freshness (pluggable store), then the Ed25519 signature against every \`authentication\` key.
+\`isNonceFresh\` is optional (it defaults to always fresh, so replay protection is then your responsibility). Checks run in spec order: timestamp within a 5-minute window, domain match, nonce freshness (pluggable store), then the Ed25519 signature against every \`authentication\` key.
 
 ## Validation & errors
 

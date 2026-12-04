@@ -4,7 +4,13 @@ export const contractInfo: DocPage = {
   slug: "api-contract-info",
   title: "Contract Info",
   section: "API Reference",
-  tocItems: ["Get Contract Version", "Fees", "Query Parameters", "Response"],
+  tocItems: [
+    "Get Contract Version",
+    "Fees",
+    "Query Parameters",
+    "Response",
+    "Issuer Registry",
+  ],
   content: `
 # Contract Info Endpoints
 
@@ -14,13 +20,11 @@ Endpoints for retrieving contract information.
 
 ### GET /contracts/version
 
-Returns the version string of an owner's **vault** contract. Vaults are single-tenant, so the version is per-vault: pass the \`owner\` (and optionally \`userSalt\`) so the factory can resolve the vault to query. **Requires an API key** (\`X-ACTA-Key\`).
+Returns the version string of an owner's **vault** contract. Vaults are single-tenant, so the version is per-vault: pass the \`owner\` so the factory can resolve the vault to query. Only \`owner\` is read: the endpoint always queries the owner's **canonical** vault (default salt), so a salted vault's version cannot be queried here. **Requires an API key** (\`X-ACTA-Key\`).
 
 **Query Parameters:**
 
 - \`owner\` (optional): Vault owner address (G...) whose vault version you want. Without it, the endpoint returns the factory id and a note instead of a version (there is no factory-level version).
-- \`userSalt\` (optional): 32-byte salt selecting the owner's vault; defaults to 32 zero bytes
-- \`sourcePublicKey\` (optional): An existing Stellar account (G...) used for Soroban simulation
 
 **Response (with \`owner\`):**
 
@@ -43,7 +47,7 @@ Returns the version string of an owner's **vault** contract. Vaults are single-t
 
 \`\`\`bash
 curl -H "X-ACTA-Key: your_key" \\
-  "https://sandbox-api.acta.build/contracts/version?owner=G...&sourcePublicKey=G..."
+  "https://sandbox-api.acta.build/contracts/version?owner=G..."
 \`\`\`
 
 ## Fees
@@ -53,11 +57,27 @@ The issuance fee is read **on-chain from the factory's \`quote_fee\`** only. The
 ## Query Parameters
 
 - **owner** (optional): Vault owner address (G...); omit to get the factory id instead of a vault version
-- **userSalt** (optional): 32-byte salt selecting the owner's vault; defaults to 32 zero bytes
-- **sourcePublicKey** (optional): Stellar public key (G...) used for contract simulation
 
 ## Response
 
 - **version**: Vault contract version string
+
+## Issuer Registry
+
+The API ships seven routes for an optional **\`vc-issuer-registry\`** contract, an admin-curated list of trusted issuers with \`name\`, \`did\` and \`url\` metadata.
+
+> **Not deployed.** No \`vc-issuer-registry\` contract is deployed on testnet or mainnet today, and the API ships no default contract id. Until an operator configures one, every route below answers \`400 contractId_invalid\`. Issuance does **not** depend on it: issuer trust is expressed per vault (deny / allow) and through \`did:stellar\`.
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| \`POST\` | \`/contracts/issuer-registry/issuer\` | admin key | Register an issuer. Body: \`issuer\`, optional \`name\` / \`did\` / \`url\`, \`sourcePublicKey\` (required, the registry admin) |
+| \`PATCH\` | \`/contracts/issuer-registry/issuer/{issuer}/metadata\` | admin key | Overwrite \`name\` / \`did\` / \`url\`; keeps \`allowed\`. Body: metadata fields, \`sourcePublicKey\` (required) |
+| \`PATCH\` | \`/contracts/issuer-registry/issuer/{issuer}/allowed\` | admin key | Suspend or restore. Body: \`allowed\` (boolean), \`sourcePublicKey\` (required) |
+| \`DELETE\` | \`/contracts/issuer-registry/issuer/{issuer}\` | admin key | Remove the record. Body: \`sourcePublicKey\` (required) |
+| \`GET\` | \`/contracts/issuer-registry/issuer/{issuer}\` | any key | Returns \`{ allowed, name, did, url }\`, or \`404 issuer_not_found\` |
+| \`GET\` | \`/contracts/issuer-registry/issuer/{issuer}/allowed\` | any key | Returns \`{ allowed }\`; unknown issuers return \`false\` |
+| \`GET\` | \`/contracts/issuer-registry/status\` | any key | Returns \`{ admin, version }\` of the configured registry |
+
+The writes use the usual prepare/submit flow. Error codes are listed in [Errors](doc:api-errors).
     `,
 };

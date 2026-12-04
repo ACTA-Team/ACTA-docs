@@ -78,8 +78,9 @@ If your threat model requires that ACTA never sees the payload, encrypt \`vcData
 
 ## API access control
 
-- API keys are 64-char random hex, stored hashed, with a **6-month expiry** and per-role rate limits (see **[API Overview](doc:api-overview)**).
-- **Ownership binding**: endpoints that expose or write a holder's data (\`issue\`, \`batch-issue\`, \`list-vc-ids\`, \`get-vc\`, \`push\`) require the request's \`owner\` to match the key's wallet. The issuer-registry mutations are the only admin-role surface left.
+- API keys are 64-char random hex, stored hashed, with per-role rate limits (see **[API Overview](doc:api-overview)**). Self-service keys are minted by acta-backend after a wallet signature, are bound to that wallet, and **do not expire**; a wallet can hold up to 5 active keys per network.
+- **Wallet sessions**: signing in with a wallet (as the dApp does) yields a session token sent as \`Authorization: Bearer ...\`. It lasts **12 hours**, is bound to the signing wallet, and is treated as a standard-role credential.
+- **Wallet binding**: on \`issue\` and \`batch-issue\`, the request's \`issuer\` (and \`sourcePublicKey\`, when sent) must match the key's wallet; the \`owner\` is the recipient and can be any address. On \`list-vc-ids\`, \`get-vc\` and \`push\`, the \`owner\` must match the key's wallet. The issuer-registry mutations are the only admin-role surface left.
 - Writes support \`Idempotency-Key\` for safe retries; all errors carry a \`request_id\` for traceability (see **[Errors](doc:api-errors)**).
 
 ## Contract immutability

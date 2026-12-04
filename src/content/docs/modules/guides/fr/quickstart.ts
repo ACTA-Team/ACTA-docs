@@ -40,7 +40,7 @@ Un petit flux React qui :
 
 Créez votre clé dans le **[dApp ACTA](https://dapp.acta.build)** → **API Keys** → **Create API Key**, sur le réseau **Testnet**, et sauvegardez-la immédiatement (elle n'est affichée qu'une seule fois).
 
-> Points clés : une clé par wallet et par réseau, rôle standard, expiration de 6 mois. L'endpoint public de création est restreint par origine, donc le dApp est le moyen d'en obtenir une. Détails dans **[API Keys](doc:api-keys)**.
+> Points clés : jusqu'à 5 clés actives par wallet et par réseau, rôle standard, sans expiration. Les clés sont émises par le backend ACTA pour une session wallet connectée, et l'endpoint de création n'accepte que l'origine du dApp, donc le dApp est le moyen d'en obtenir une. Détails dans **[API Keys](doc:api-keys)**.
 
 ## Étape 2 : Installer et configurer le SDK
 

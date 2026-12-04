@@ -48,7 +48,7 @@ Crea (inicializa) una bóveda para un propietario.
   signTransaction: Signer;
   sourcePublicKey?: string;         // Opcional: firma cuenta G explícita
   userSalt?: string;                // Salt de 32 bytes; por defecto 32 bytes en cero = una bóveda canónica por propietario
-  contractId?: string;
+  contractId?: string;              // Aceptado por compatibilidad; la API deriva la bóveda de owner + userSalt
 }
 \`\`\`
 

@@ -53,7 +53,7 @@ The SDK infers the network from the URL. If you use env-based keys, the network-
 
 ## 2. Create a mainnet API key
 
-Keys are **per network**: your testnet key does not work on mainnet. In the [ACTA dApp](https://dapp.acta.build), switch the network to **Mainnet** in Settings, then create the key in **API Keys**. Same rules as testnet: one key per wallet, shown once, 6-month expiry.
+Keys are **per network**: your testnet key does not work on mainnet. In the [ACTA dApp](https://dapp.acta.build), switch the network to **Mainnet** in Settings, then create the key in **API Keys**. Same rules as testnet: up to 5 active keys per wallet, shown once, no expiry.
 
 ## 3. Fund the issuer with USDC
 

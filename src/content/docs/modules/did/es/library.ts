@@ -29,7 +29,7 @@ npm install @acta-team/did-stellar
 - Build dual **ESM + CJS** con declaraciones de TypeScript.
 - Subpath exports: \`@acta-team/did-stellar/resolver\` (solo resolución, bundle más pequeño) y \`@acta-team/did-stellar/hooks\` (React).
 - React es una peer dependency **opcional** (solo la necesita el hook).
-- Funciona con los valores públicos por defecto: las URLs RPC de Stellar y los ids del contrato de registro de ambas redes vienen incluidos.
+- Incluye valores por defecto para las URLs RPC de Stellar y los ids del contrato de registro de ambas redes. **En testnet, la versión 0.1.2 todavía apunta al registro anterior** (\`CB7ATU7...NNZJ\`); el vigente es \`CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK\`. Pasa \`registryContractId\` explícitamente en testnet hasta que una versión actualice el valor por defecto (ver abajo). El de mainnet es correcto.
 
 ## Qué incluye
 
@@ -65,10 +65,12 @@ const publicKey = await ed.getPublicKeyAsync(privateKey);
 const publicKeyMultibase = encodeMultikey("Ed25519", publicKey);
 
 // 2. Acuña el DID y prepara la transacción de registro
+const TESTNET_REGISTRY = "CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK";
 const did = buildDidStellar("testnet", generateDidId());
 const prepared = await prepareRegisterDidXdr({
   did,
   sourcePublicKey: "G...", // la wallet controller
+  registryContractId: TESTNET_REGISTRY, // necesario en testnet con 0.1.2
   record: {
     controller: "G...",
     authentication: [{ publicKeyMultibase }],
@@ -95,7 +97,8 @@ La wallet controller firma la **transacción**; la clave Ed25519 va **dentro del
 import { resolveDidStellar } from "@acta-team/did-stellar/resolver";
 
 const result = await resolveDidStellar(
-  "did:stellar:testnet:znfxngsh46vkyqu6inrx4omphi"
+  "did:stellar:testnet:znfxngsh46vkyqu6inrx4omphi",
+  { registryContractId: "CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK" }
 );
 // result.didDocument, result.didDocumentMetadata, result.didResolutionMetadata
 \`\`\`
@@ -106,11 +109,15 @@ Para ecosistemas construidos sobre el paquete DIF \`did-resolver\`:
 import { Resolver } from "did-resolver";
 import { getResolver } from "@acta-team/did-stellar/resolver";
 
-const resolver = new Resolver({ ...getResolver() });
+const resolver = new Resolver({
+  ...getResolver({
+    testnetRegistryContractId: "CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK",
+  }),
+});
 const result = await resolver.resolve("did:stellar:mainnet:...");
 \`\`\`
 
-Ambos aceptan overrides de \`rpcUrl\` y \`registryContractId\` por red.
+\`resolveDidStellar\` y todos los helpers \`prepare*Xdr\` aceptan \`rpcUrl\` y \`registryContractId\`; \`getResolver\` los recibe por red (\`testnetRpcUrl\`, \`mainnetRpcUrl\`, \`testnetRegistryContractId\`, \`mainnetRegistryContractId\`).
 
 ## Hook de React (useDid)
 
@@ -123,6 +130,7 @@ const { register, update, transfer, deactivate, resolve, getRecord } =
 const { txId } = await register({
   did,
   sourcePublicKey: "G...",
+  registryContractId: TESTNET_REGISTRY, // necesario en testnet con 0.1.2
   record,
   sign: async (xdr, { networkPassphrase }) => {
     // cualquier wallet Stellar: Freighter, Albedo, WalletConnect...
@@ -143,13 +151,27 @@ import { ActaDidClient } from "@acta-team/did-stellar";
 const client = new ActaDidClient({ baseUrl: "https://did.acta.build" });
 
 const resolution = await client.resolve(did);
-const record = await client.getDidRecord(did);
-const prepared = await client.prepareRegister({
-  record,
-  network: "testnet",
-  sourcePublicKey: "G...",
-});
-const { txId } = await client.submit({ signedXdr });
+const { record } = await client.getDidRecord(did);
+\`\`\`
+
+Los métodos de lectura del cliente (\`resolve\`, \`resolveDocument\`, \`getDidRecord\`) funcionan como se muestra. Sus helpers de escritura en 0.1.2 **no** coinciden con la API: \`prepareRegister\` no envía \`did\` y \`submit\` no envía \`network\`, y el servicio exige ambos, así que esas dos llamadas fallan con \`did_invalid\` / \`network_invalid\`. Hasta que salga una versión corregida, registra con \`prepareRegisterDidXdr\` + \`submitSignedXdr\` (arriba), o llama directamente a los [endpoints HTTP](doc:did-registry):
+
+\`\`\`ts
+const base = "https://did.acta.build";
+
+const prepared = await fetch(\`\${base}/v1/dids/stellar\`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ did, sourcePublicKey: "G...", record }),
+}).then(r => r.json()); // { xdr, network, networkPassphrase }
+
+// ...firma prepared.xdr con la wallet controller...
+
+const { txId } = await fetch(\`\${base}/v1/dids/stellar/submit\`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ signedXdr, network: prepared.network }),
+}).then(r => r.json());
 \`\`\`
 
 ## Proof of Control
@@ -160,6 +182,7 @@ Verifica que alguien controla un DID (p. ej. login con DID) sin ninguna transacc
 import {
   buildChallenge,
   generateNonce,
+  resolveDidStellar,
   verifyProofOfControl,
 } from "@acta-team/did-stellar";
 
@@ -172,15 +195,21 @@ const challenge = buildChallenge({
 
 // ...el firmante canonicaliza (JCS) y firma con una clave de authentication...
 
+const { didDocument } = await resolveDidStellar(did, {
+  registryContractId: TESTNET_REGISTRY, // solo testnet, ver arriba
+});
+
 const result = await verifyProofOfControl({
   challenge,
-  signature,
-  isNonceFresh: async nonce => myNonceStore.checkAndBurn(nonce),
+  signature, // base64url, sin padding
+  didDocument, // el documento resuelto (obligatorio)
+  expectedDomain: "myapp.com", // debe ser igual a challenge.domain (obligatorio)
+  isNonceFresh: async (nonce, did) => myNonceStore.checkAndBurn(nonce, did),
 });
 // result: { valid, reason?, matchedKeyId? }
 \`\`\`
 
-Las comprobaciones corren en el orden de la spec: timestamp dentro de una ventana de 5 minutos, coincidencia de dominio, frescura del nonce (almacén conectable) y la firma Ed25519 contra cada clave de \`authentication\`.
+\`isNonceFresh\` es opcional (por defecto considera todo nonce fresco, así que la protección contra replay queda de tu lado). Las comprobaciones corren en el orden de la spec: timestamp dentro de una ventana de 5 minutos, coincidencia de dominio, frescura del nonce (almacén conectable) y la firma Ed25519 contra cada clave de \`authentication\`.
 
 ## Validación y errores
 

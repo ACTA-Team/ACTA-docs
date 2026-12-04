@@ -28,7 +28,8 @@ Reads identify the vault by **\`owner\`** (plus an optional **\`userSalt\`**); t
 All read endpoints require a valid API key (\`X-ACTA-Key\` header).
 
 - **\`list-vc-ids\`** and **\`get-vc\`** additionally require that \`owner\` matches the \`wallet_address\` bound to your API key (admin-role keys are exempt), because they enumerate and return decrypted credential contents.
-- **\`verify-vc\`** and the GET reads are open to **any valid API key**, so third parties can verify credentials and read public vault metadata.
+- **\`verify-vc\`** and the GET reads are open to **any valid API key**, so third parties can verify credentials and read public vault metadata. Exception: when your key carries scopes, \`vc-count\` also needs \`credentials:read\` (as do \`list-vc-ids\` and \`get-vc\`).
+- **Rate limits:** the \`POST\` reads (\`list-vc-ids\`, \`get-vc\`, \`verify-vc\`) run on the write stack, so each call also counts against your **write** limit (20/min for a standard key). Verifiers that check many credentials should pace accordingly.
 
 ## List VC IDs
 

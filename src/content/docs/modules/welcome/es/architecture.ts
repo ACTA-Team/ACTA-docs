@@ -9,6 +9,7 @@ export const architecture: DocPage = {
     "Vault Factory (vc-vault-factory)",
     "Contrato de bóveda (vc-vault)",
     "Capa de API",
+    "Backend de producto (acta-backend)",
     "Almacenamiento",
     "Modelo de identidad",
     "Direcciones de contratos",
@@ -57,10 +58,20 @@ API REST que provee:
 
 Todos los endpoints soportan automáticamente mainnet y testnet vía la configuración de \`NETWORK_TYPE\`.
 
+### Backend de producto (acta-backend)
+
+Desde acta-api 1.2.0, todo lo que sirve a los productos propios de ACTA corre en un servicio aparte, **acta-backend** (\`sandbox-backend.acta.build\` para testnet, \`production-backend.acta.build\` para mainnet):
+
+- **Inicio de sesión con wallet**: \`/auth/challenge\` y \`/auth/verify\` emiten el token de sesión de wallet (12 horas) que la API de credenciales acepta como credencial de rol estándar
+- **Creación de API keys**: las keys de autoservicio se crean aquí, tras una firma de la wallet, y quedan ligadas a esa wallet
+- **Enlaces para compartir**, **notificaciones** y **códigos de emisión**
+
+La API de credenciales sigue siendo el único servicio que toca la cadena; los integradores normalmente solo necesitan esa.
+
 ### Almacenamiento
 
-- **On-chain**: Hashes de credenciales y metadatos de estado (contratos inteligentes Soroban)
-- **Off-chain**: Payload cifrado de la credencial (bóvedas controladas por el propietario)
+- **On-chain**: el payload de la credencial, cifrado con AES-256-GCM, guardado dentro del contrato de bóveda del propietario, junto con su estado (válida / revocada) y los metadatos de la bóveda. Nada se guarda en texto plano on-chain
+- **Off-chain**: las API keys hasheadas y las copias selladas y temporales de los enlaces para compartir (ver **[Seguridad y modelo de datos](doc:security)**)
 
 ## Modelo de identidad
 
@@ -80,13 +91,13 @@ did:stellar:{network}:{address}
 **Mainnet**
 
 - **vc-vault-factory**: \`CCWNZ6UMUXCDOVP2TWOPVLI4KP4VY4YF7VKPN6XLYVHNFAT24NDB33CX\`
-- **registro did:stellar**: \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\`
+- **registro did:stellar** (v0.2.0): \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\`
 - **hash WASM de la plantilla vc-vault**: \`2bd0323a98acb8469606808368da6c79824f2dd8391494b94ddbeb3d22c1a957\`
 
 **Testnet**
 
 - **vc-vault-factory**: \`CDRFQRIP4FA3WMPWCSAM3XEY6EM6EGKRYZRSCSVZ5NHCF6AGEVR2XEPQ\`
-- **registro did:stellar**: \`CB7ATU7SF5QUKJMSULJDJVWJZVDXC23HTZX6NFUDTSFPVT6MA575NNZJ\`
+- **registro did:stellar** (v0.3.0): \`CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK\`
 - **hash WASM de la plantilla vc-vault**: \`2bd0323a98acb8469606808368da6c79824f2dd8391494b94ddbeb3d22c1a957\`
 
 > El contrato \`vc-vault\` **no tiene un contract ID independiente**: es un WASM plantilla instanciado por propietario por la factory.

@@ -28,7 +28,7 @@ L'interface publique des contrats Soroban d'ACTA, pour les équipes qui intègre
 |----------|---------|------|
 | \`vc-vault\` | 0.4.0 | Coffre de credentials mono-locataire, un par propriétaire, instancié par la factory à partir d'un template WASM |
 | \`vc-vault-factory\` | 0.1.0 | Une par réseau ; déploie les coffres de manière déterministe et fournit le devis des frais d'émission |
-| \`did-stellar-registry\` | 0.2.0 | Enregistrements de DID émetteurs (voir [Registre et Resolver](doc:did-registry)) |
+| \`did-stellar-registry\` | 0.3.0 (testnet) / 0.2.0 (mainnet) | Enregistrements de DID émetteurs (voir [Registre et Resolver](doc:did-registry)) ; 0.3.0 ajoute \`register_sponsored\` |
 
 ## vc-vault
 
@@ -54,7 +54,7 @@ Chaque coffre est construit par la factory avec \`(vault_owner, contract_admin, 
 | \`set_vault_admin(new_admin)\` | Admin du coffre | |
 | \`deny_issuer(issuer_addr)\` | Admin du coffre | Sans effet si déjà bloqué ; liste plafonnée à 1 000 |
 | \`allow_issuer(issuer_addr)\` | Admin du coffre | Sans effet si absent |
-| \`revoke_vault()\` | Admin du coffre | **Irréversible** ; bloque toutes les écritures |
+| \`revoke_vault()\` | Admin du coffre | **Irréversible** ; bloque l'émission, \`push\`/\`receive_push\`, \`set_vault_admin\`, \`set_vault_did\` et les changements de la liste d'émetteurs. Le propriétaire peut toujours \`revoke\` les credentials existants |
 | \`issue(vc_id, vc_data, vault_contract, issuer_addr, issuer_did) -> String\` | Émetteur | Prélève sur l'émetteur les frais devisés par la factory ; un \`vc_id\` en double échoue |
 | \`batch_issue(issuer_addr, vault_contract, issuer_did, vcs) -> Vec<String>\` | Émetteur | \`vcs\` = liste de \`(vc_id, vc_data)\`, 1 à 5 entrées ; transfert de frais unique de unitaire x n |
 | \`revoke(vc_id, date)\` | Propriétaire du coffre | Le credential doit être valide ; le statut devient \`Revoked(date)\` |
@@ -98,7 +98,8 @@ Construite une fois par réseau avec \`VaultInitMeta { vault_hash, contract_admi
 | \`quote_fee(issuer) -> FeeQuote\` | Aucune | \`{ enabled, amount, token, dest }\` ; le tarif personnalisé par émetteur (avec expiration optionnelle) prime sur le tarif standard |
 | \`set_fee_config(token, dest, standard)\` | Admin | |
 | \`set_fee_enabled(enabled)\` | Admin | L'activation exige que token + dest + standard soient configurés |
-| \`set_fee_standard(amount)\` / \`set_min_fee(amount)\` | Admin | Montants validés non négatifs, au-dessus des frais minimum et au plus 10^18 |
+| \`set_fee_standard(amount)\` | Admin | Validé non négatif, au moins égal aux frais minimum configurés et au plus 10^18 |
+| \`set_min_fee(amount)\` | Admin | Validé non négatif et au plus 10^18 |
 | \`set_fee_custom(issuer, amount, expires_at?)\` / \`remove_fee_custom(issuer)\` | Admin | L'expiration doit être dans le futur |
 | \`nominate_admin\` / \`accept_admin\` / \`get_admin\` | Admin / nominé / aucune | Transfert en deux étapes |
 
@@ -135,7 +136,7 @@ Le contrat \`vc-vault\` n'a pas d'identifiant de contrat autonome sur aucun des 
 ## Immutabilité et stockage
 
 - **Pas de points d'entrée d'upgrade** : ni le coffre (depuis la 0.4.0) ni la factory ne peuvent remplacer leur code.
-- Les données de credentials et les index du coffre résident dans le stockage Soroban **persistant** ; le stockage d'instance contient l'état d'administration. Les TTLs sont prolongés à la fois en lecture et en écriture (seuil ~30 jours, extension ~180 jours à des ledgers de 5 secondes).
+- Les données de credentials, les index et les métadonnées du coffre (propriétaire, admin du coffre, DID, adresse de la factory, indicateur de révocation) résident dans le stockage Soroban **persistant** ; le stockage d'**instance** ne contient que le contract admin et une nomination d'admin en attente. Les TTLs sont prolongés à la fois en lecture et en écriture (seuil ~30 jours, extension ~180 jours à des ledgers de 5 secondes).
 - Les contrats sont compilés pour la cible \`wasm32v1-none\` et optimisés avec la CLI Stellar.
     `,
 };

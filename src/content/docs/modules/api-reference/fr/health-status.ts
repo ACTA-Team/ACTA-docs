@@ -44,12 +44,14 @@ Récupère la configuration réseau publique. **Aucune authentification requise*
 
 \`\`\`json
 {
-  "rpcUrl": "https://soroban-testnet.stellar.org:443",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "networkType": "testnet",
   "factoryContractId": "C...",
   "vaultWasmHash": "2bd0323a...",
   "didStellarRegistryId": "C...",
+  "didStellarRegistryVersion": "0.3.0",
+  "didRegisterSponsoredSupported": true,
   "actaContractId": "C..."
 }
 \`\`\`
@@ -58,6 +60,8 @@ Récupère la configuration réseau publique. **Aucune authentification requise*
 - **networkType** : \`testnet\` ou \`mainnet\`.
 - **vaultWasmHash** : le hash WASM du template \`vc-vault\` déployé par la factory.
 - **didStellarRegistryId** : l'identifiant du contrat de registre \`did:stellar\` utilisé pour résoudre les DIDs émetteurs.
+- **didStellarRegistryVersion** : version de ce contrat registry (aujourd'hui testnet \`0.3.0\`, mainnet \`0.2.0\`).
+- **didRegisterSponsoredSupported** : \`true\` lorsque \`POST /contracts/did/register-sponsored\` est disponible sur ce réseau (testnet uniquement aujourd'hui).
 - **actaContractId** : alias de rétrocompatibilité de \`factoryContractId\`.
 
 **Exemple :**

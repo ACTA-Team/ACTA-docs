@@ -23,7 +23,7 @@ Si algo falla dentro de un contrato Soroban, Stellar muestra **\`Error(Contract,
 
 - **Factory (vc-vault-factory)** - Uno por red. Despliega contratos \`vc-vault\` single-tenant de forma determinista a partir de un WASM plantilla de bóveda, y entrega la cotización de comisión on-chain (\`quote_fee\`).
 - **Bóveda (vc-vault)** - Una por owner, desplegada por el factory. Guarda las credenciales de ese owner. La emisión es **abierta por defecto** (deny-by-exception): el owner bloquea/desbloquea emisores. La comisión de emisión se cobra on-chain (USDC en mainnet, XLM en testnet), la paga el emisor. Las bóvedas son **inmutables** (la plantilla queda fija al desplegar).
-- **Registro did:stellar** - Otro contrato para los metadatos del DID del emisor; tiene sus propios códigos de error.
+- **Registro did:stellar** - Otro contrato que guarda los registros did:stellar; tiene sus propios códigos de error.
 - **Token USDC** - La emisión cobra una comisión que transfiere el contrato del token USDC. Sus errores son de trustline y saldo, no de la bóveda (ver abajo).
 - **Errores de la API** - Algunos fallos (como un controlador de DID que no coincide) los devuelve la API de ACTA antes de llegar a un contrato.
 
@@ -55,13 +55,13 @@ Estos códigos son **solo** de \`vc-vault\`, bajo el modelo **deny-by-exception*
 |-------|----------------------|
 | **#4** · VaultRevoked | La bóveda está revocada, así que se bloquean las escrituras que necesitan bóveda activa. **Prueba:** dejar de emitir en esta bóveda; recuperación off-chain. |
 | **#6** · VCNotFound | No hay credencial con ese \`vc_id\` en esta bóveda (typo, red o bóveda equivocada). **Prueba:** listar los \`vc_id\` de la bóveda; revisar \`owner\` + \`vc_id\`. |
-| **#7** · VCAlreadyRevoked | Revocaste una credencial que ya estaba revocada. **Prueba:** refrescar el estado on-chain; tratar la VC como inválida. |
-| **#8** · VaultNotInitialized | Aún no hay bóveda para este owner. **Prueba:** crear la bóveda del owner (vía el factory) antes de emitir. |
+| **#7** · VCAlreadyRevoked | Reservado. \`revoke\` sobre una credencial ya revocada en realidad devuelve **#6** (solo acepta credenciales con estado \`Valid\`). **Prueba:** refrescar el estado on-chain; tratar la VC como inválida. |
+| **#8** · VaultNotInitialized | La bóveda no tiene admin de bóveda. Las bóvedas desplegadas por el factory lo fijan en el constructor, así que en la práctica significa que llamas a una dirección que no es una bóveda bien desplegada. **Prueba:** derivar de nuevo la dirección de la bóveda del owner, o crear la bóveda vía el factory. |
 | **#9** · NotInitialized | El contrato no tiene admin/config. **Prueba:** confirmar que llamas a la bóveda \`C...\` correcta para esta red. |
 | **#10** · InvalidVaultContract | Un parámetro \`vault_contract\` no apunta a la bóveda que se está llamando. **Prueba:** pasar el id \`C...\` correcto; refrescar la dirección derivada y reintentar. |
 | **#12** · VCAlreadyExists | La emisión usó un \`vc_id\` que ya existe en esta bóveda. **Prueba:** elegir otro \`vc_id\`, o tratar la credencial como ya emitida. |
 | **#13** · NoPendingAdmin | \`accept_contract_admin\` corrió pero no hay nominación de admin pendiente. **Prueba:** nominar primero al nuevo admin y luego aceptar. |
-| **#15** · VaultFull | La bóveda llegó al máximo de credenciales activas. **Prueba:** revocar VCs sin uso o usar otra bóveda. |
+| **#15** · VaultFull | El contador de credenciales de la bóveda desbordaría \`u32\` (más de 4 mil millones de entradas). En la práctica inalcanzable. **Prueba:** usar otra bóveda (otro \`user_salt\`). |
 | **#16** · LimitTooLarge | Un \`limit\` de paginación supera el máximo del contrato. **Prueba:** pedir una página más pequeña. |
 | **#17** · BatchTooLarge | Una emisión por lote supera \`MAX_BATCH_SIZE\`. **Prueba:** dividir en lotes más pequeños. |
 | **#18** · BatchEmpty | Se llamó a la emisión por lote con una lista vacía. **Prueba:** incluir al menos una credencial. |
@@ -108,13 +108,14 @@ Los códigos de aquí son **solo** del **registro did:stellar**, el contrato que
 | **#12** · ServiceTypeTooLong | Un \`type\` de servicio supera el largo máximo. **Prueba:** acortar el type. |
 | **#13** · ServiceIdTooLong | El sufijo \`id\` de un servicio supera el largo máximo. **Prueba:** acortar el sufijo del id. |
 | **#14** · ServiceIdInvalidFormat | El sufijo \`id\` de un servicio tiene un formato inválido. **Prueba:** usar un sufijo de id válido. |
-| **#15** · ServiceEndpointInvalid | Un endpoint de servicio no es un URI válido. **Prueba:** proveer un URI de endpoint válido. |
-| **#16** · MetadataUriInvalid | Un URI de metadatos es inválido. **Prueba:** proveer un URI válido. |
+| **#15** · ServiceEndpointInvalid | Un endpoint de servicio no es una URL \`https://\` o supera 255 caracteres. **Prueba:** usar una URL \`https://\` de máximo 255 caracteres. |
+| **#16** · MetadataUriInvalid | \`metadataUri\` no es una URL \`https://\` o supera 255 caracteres. **Prueba:** usar una URL \`https://\` de máximo 255 caracteres. |
 | **#17** · NoProposedAdmin | \`accept_admin\` corrió sin nominación de admin pendiente. **Prueba:** nominar primero y luego aceptar. |
 | **#18** · ServiceTypeEmpty | Un \`type\` de servicio está vacío. **Prueba:** proveer un type no vacío. |
 | **#19** · VersionOverflow | El contador de versión del registro desbordó. **Prueba:** es prácticamente inalcanzable en la práctica; contacta a los mantenedores. |
-| **#20** · MetadataInconsistent | Los metadatos guardados son internamente inconsistentes. **Prueba:** reenviar un registro consistente. |
+| **#20** · MetadataInconsistent | Se envió \`metadataHash\` sin \`metadataUri\`. **Prueba:** enviar ambos, o ninguno. |
 | **#21** · DuplicateServiceId | Dos servicios comparten el mismo sufijo \`id\`. **Prueba:** hacer único el sufijo de id de cada servicio. |
+| **#22** · SponsorIsController | Se llamó \`register_sponsored\` con el controller como sponsor (registro v0.3.0). **Prueba:** usar \`register\` normal cuando el controller paga y firma. |
 
 ## Errores de la API
 
@@ -136,6 +137,6 @@ Algunos fallos nunca llegan a un contrato: la API de ACTA los rechaza antes y de
 
 ## Para desarrolladores
 
-Los enums oficiales están en **contracts-acta**: \`contracts/vc-vault/src/error.rs\`, \`contracts/vc-vault-factory/src/error.rs\` y \`contracts/did-stellar-registry/src/errors.rs\`. El error de comisión en USDC viene del **Stellar Asset Contract** del token de comisión configurado (sus códigos los define Stellar, no ACTA). La API mapea los códigos de contrato reconocidos a \`code\`s string estables; confirma contra el código fuente para la versión que tengas desplegada.
+Los enums oficiales están en **contracts-acta**: \`contracts/vc-vault/src/error.rs\`, \`contracts/vc-vault-factory/src/errors.rs\` y \`contracts/did-stellar-registry/src/errors.rs\`. El error de comisión en USDC viene del **Stellar Asset Contract** del token de comisión configurado (sus códigos los define Stellar, no ACTA). La API mapea los códigos de contrato reconocidos a \`code\`s string estables; confirma contra el código fuente para la versión que tengas desplegada.
     `,
 };

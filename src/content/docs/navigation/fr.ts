@@ -47,8 +47,11 @@ export const navigation: NavigationItems = {
     { slug: "did-library", title: "Bibliothèque TypeScript" },
   ],
   ia: [
+    { slug: "ai-overview", title: "Aperçu de l'IA" },
     { slug: "agent-skills", title: "Agent Skills" },
     { slug: "mcp", title: "MCP" },
+    { slug: "ai-prompts", title: "Recettes de prompts" },
+    { slug: "agent-identity", title: "Identité pour les agents IA" },
   ],
   dapp: [
     { slug: "dapp-overview", title: "Aperçu" },

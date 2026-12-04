@@ -16,7 +16,7 @@ export const credentials: DocPage = {
   content: `
 # Credential Operations
 
-Endpoints for issuing and revoking verifiable credentials. All support prepare/submit flow and **all require an API key** (\`X-ACTA-Key\`). **Issue Credential** (\`POST /contracts/vc/issue\`) and **Batch Issue** (\`POST /contracts/vc/batch-issue\`) additionally require that \`owner\` matches the wallet bound to your API key (admin-role keys are exempt).
+Endpoints for issuing and revoking verifiable credentials. All support prepare/submit flow and **all require an API key** (\`X-ACTA-Key\`). **Issue Credential** (\`POST /contracts/vc/issue\`) and **Batch Issue** (\`POST /contracts/vc/batch-issue\`) additionally require that \`issuer\` (and \`sourcePublicKey\`, when sent) matches the wallet bound to your API key (admin-role keys are exempt). The \`owner\` is the recipient and can be any address.
 
 ## Issue Credential
 
@@ -186,7 +186,7 @@ The \`issuerDid\` must be a registered, resolvable **\`did:stellar\`**. Bare wal
 \`\`\`json
 {
   "error": "issuerDid_controller_mismatch",
-  "message": "The issuer DID controller does not match the signing issuer"
+  "message": "issuer did controller does not match"
 }
 \`\`\`
 
@@ -198,22 +198,22 @@ Issuance charges an **on-chain fee** computed by the vault via the factory's \`q
 
 ### Issue Credential
 
-- **owner** (required): Vault owner address (G...)
+- **owner** (required): Recipient's vault owner address (G...). Any address: it is not bound to your API key
 - **vcId** (required): Credential identifier (max 64 characters)
-- **vcData** (required): Credential data payload (JSON string, max 10,000 characters). Must include \`@context\` with at least \`"https://www.w3.org/ns/credentials/v2"\`, and \`credentialSubject.id\` (the holder DID). The API encrypts \`vcData\` (AES-256-GCM) before it is stored on-chain
-- **issuer** (required): Issuer address (G...)
+- **vcData** (required): Credential data payload (JSON string, max 10,000 characters). The API only checks that it is a non-empty string; it is recommended to include \`@context\` with at least \`"https://www.w3.org/ns/credentials/v2"\`, and \`credentialSubject.id\` (the holder DID). The API encrypts \`vcData\` (AES-256-GCM) before it is stored on-chain
+- **issuer** (required): Issuer address (G...). Must be the wallet bound to your API key
 - **issuerDid** (required): Registered, resolvable \`did:stellar\` whose on-chain controller equals \`issuer\`
 - **userSalt** (optional): 32-byte salt selecting the owner's vault; defaults to 32 zero bytes
-- **sourcePublicKey** (required): Transaction source that will sign (must be the issuer)
+- **sourcePublicKey** (optional): Transaction source that will sign. Defaults to \`issuer\` (or the relayer when \`owner\` is a \`C...\` contract); when sent, it must match the wallet bound to your API key
 
 ### Batch Issue
 
 - **owner** (required): Vault owner address (G...)
-- **issuer** (required): Issuer address (G...)
+- **issuer** (required): Issuer address (G...). Must be the wallet bound to your API key
 - **issuerDid** (required): Registered, resolvable \`did:stellar\` whose on-chain controller equals \`issuer\`
 - **vcs** (required): Array of \`{ vcId, vcData }\`. Each \`vcData\` carries its own \`credentialSubject.id\` holder DID
 - **userSalt** (optional): 32-byte salt selecting the owner's vault
-- **sourcePublicKey** (required): Transaction source that will sign (must be the issuer)
+- **sourcePublicKey** (optional): Transaction source that will sign. Defaults to \`issuer\` (or the relayer when \`owner\` is a \`C...\` contract); when sent, it must match the wallet bound to your API key
 
 ### Revoke Credential
 
@@ -221,7 +221,7 @@ Issuance charges an **on-chain fee** computed by the vault via the factory's \`q
 - **vcId** (required): Credential identifier
 - **date** (optional): ISO-8601 timestamp (default: now)
 - **userSalt** (optional): 32-byte salt selecting the owner's vault
-- **sourcePublicKey** (required): Transaction source that will sign (must be the VC owner or contract admin)
+- **sourcePublicKey** (optional): Transaction source that will sign. Defaults to \`owner\`
 
 ## Prepare/Submit Flow
 

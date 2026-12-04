@@ -24,9 +24,10 @@ El primer paso es conectar tu wallet Stellar al dApp.
 
 1. Visita [https://dapp.acta.build](https://dapp.acta.build)
 2. Haz clic en el botón de conexión de wallet
-3. Selecciona tu wallet Stellar - se admiten **Freighter**, **Albedo** y **WalletConnect**
+3. Selecciona tu wallet Stellar - se admiten **Freighter**, **Albedo**, **xBull** y **WalletConnect**
 4. Aprueba la solicitud de conexión
-5. Elige tu red (en **Settings**):
+5. **Inicia sesión**: el dApp le pide a tu wallet firmar un mensaje corto (las wallets que no pueden firmar mensajes firman en su lugar una transacción de inicio de sesión, que nunca se envía y no cuesta nada). Esto prueba que controlas la dirección y abre una sesión que dura 12 horas
+6. Elige tu red (en **Settings**):
    - **Testnet** - Para pruebas y desarrollo (la opción por defecto)
    - **Mainnet** - Para uso en producción
 
@@ -34,17 +35,18 @@ Una vez conectado, tu dirección de wallet se mostrará en el header. En tu prim
 
 ## Paso 2: Crear tu API Key
 
-Las operaciones de bóveda y credenciales del dApp pasan por la API de ACTA, así que primero necesitas una API key.
+El dApp autentica sus propias llamadas con tu sesión de wallet, pero el Quick Start igual te pide crear una API key: algunas pantallas la usan como respaldo, y es lo que tus propias integraciones (scripts, servidores, el SDK) envían a la API de ACTA.
 
 1. Navega a la sección **API Keys**
 2. Haz clic en **Create API Key** y dale un nombre (opcional)
-3. **Guarda la key de inmediato** - se muestra solo una vez
+3. Firma la solicitud con tu wallet (las keys quedan ligadas a la wallet que firma)
+4. **Guarda la key de inmediato** - se muestra solo una vez
 
-Obtienes **una key por wallet por red**; crear una nueva reemplaza (revoca) la key anterior. El dApp conserva la key solo durante tu sesión actual del navegador.
+Puedes tener **hasta 5 keys activas por wallet por red**; crear otra no revoca las que ya tienes. Las keys de autoservicio **no expiran**. El dApp guarda tu key en este navegador (por wallet y red), así que sobrevive al cerrar la pestaña hasta que la quites con **Forget key**.
 
 ## Paso 3: Registrar tu DID de Emisor
 
-Para emitir credenciales, el emisor necesita una identidad **did:stellar** registrada y resoluble (no una simple dirección de wallet). El dApp te guía en su registro con una única firma de wallet. Si solo planeas recibir y guardar credenciales, puedes saltarte este paso.
+Para emitir credenciales, el emisor necesita una identidad **did:stellar** registrada y resoluble (no una simple dirección de wallet). Regístrala en la página **My DID** con una única firma de wallet. Las páginas **My DID** y **Resolver** dependen de un feature flag, así que un despliegue puede ocultarlas. Si solo planeas recibir y guardar credenciales, puedes saltarte este paso.
 
 ## Paso 4: Crear tu Bóveda Personal
 
@@ -75,8 +77,8 @@ La bóveda del propietario recibe la credencial, mientras que el titular se iden
 
 La emisión está **abierta por defecto**: cualquier emisor puede emitir credenciales a tu bóveda sin aprobación previa, así que no necesitas pre-autorizar a nadie. Solo gestionas el acceso cuando quieres detener a un emisor específico.
 
-1. Ve a la sección **Issuer Access** en el sidebar
-2. Ingresa el emisor que quieres **bloquear**
+1. Ve a **Authorize** en el sidebar (la página se titula **Issuer access**)
+2. Ingresa la dirección Stellar (\`G...\`) del emisor que quieres **bloquear**
 3. Haz clic en **Block Issuer** y firma la transacción con tu wallet
 4. El emisor bloqueado ya no puede emitir credenciales a tu bóveda
 5. Para restaurar el acceso, **desbloquea** al emisor en cualquier momento
@@ -89,7 +91,7 @@ Después de completar la configuración inicial:
 
 - **Ver Credenciales** - Ve a la sección **Vault** para ver todas tus credenciales
 - **Compartir Credenciales** - Usa la función de compartir para crear enlaces y códigos QR con campos seleccionados de la credencial; cualquiera puede revisarlos en la página pública de verificación
-- **Notificaciones** - Atento al ícono de campana para eventos como nuevas credenciales recibidas
+- **Notificaciones** - Abre **Notifications** en el sidebar para ver eventos como nuevas credenciales recibidas
 - **Explorar Configuración** - Cambia de red o de idioma (inglés, español, francés)
 
 Para más información sobre funcionalidades específicas, consulta la guía de [Funcionalidades del dApp](doc:dapp-features).

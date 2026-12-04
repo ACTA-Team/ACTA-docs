@@ -31,7 +31,7 @@ ACTA is **Verifiable Credentials Infrastructure** for **Stellar blockchain**. Bu
 - Issue and verify **[W3C Verifiable Credentials 2.0](https://www.w3.org/TR/vc-data-model-2.0/)** on-chain
 - Store encrypted credentials in **user-controlled vaults**
 - Add **programmable verification logic** to your app
-- Support **revocation**, status checks, and credential transfers
+- Support **revocation**, status checks, and moving a credential between vaults of the same owner
 - Configure **issuer authorization** per vault
 - Launch faster without writing credential contracts from scratch
 

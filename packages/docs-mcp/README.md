@@ -103,6 +103,7 @@ Currently supported locales:
 
 - `en`
 - `es`
+- `fr`
 
 ---
 
@@ -225,6 +226,7 @@ Los idiomas soportados actualmente son:
 
 - `en`
 - `es`
+- `fr`
 
 ---
 

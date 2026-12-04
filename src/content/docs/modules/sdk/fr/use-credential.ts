@@ -45,11 +45,11 @@ useCredential(): {
   signTransaction: Signer;         // Fonction qui signe le XDR non signé retourné par le prepare d'ACTA
   sourcePublicKey?: string;        // Signataire G (omettre pour les valeurs par défaut ; omettre pour les flux propriétaire C signés par relayer selon l'API)
   userSalt?: string;               // Sel de 32 octets sélectionnant un coffre non par défaut pour le propriétaire (optionnel)
-  contractId?: string;             // ID du contrat (optionnel, utilise la valeur par défaut configurée)
+  contractId?: string;             // Accepté pour compatibilité ; l'API dérive le coffre de owner + userSalt
 }
 \`\`\`
 
-Le titulaire est exprimé dans \`vcData\` en tant que \`credentialSubject.id\` (un DID) ; il n'y a pas de champ \`holder\` / wallet séparé. L'\`issuerDid\` doit être un \`did:stellar\` enregistré et résoluble ; les adresses de wallet brutes et \`did:pkh\` ne sont plus acceptés. Le SDK réalise l'auto-onboarding du \`did:stellar\` de l'émetteur via \`getOrCreateIssuerIdentity\`, les intégrateurs obtiennent donc la configuration du DID d'émetteur gratuitement.
+Le titulaire est exprimé dans \`vcData\` en tant que \`credentialSubject.id\` (un DID) ; il n'y a pas de champ \`holder\` / wallet séparé. L'\`issuerDid\` doit être un \`did:stellar\` enregistré et résoluble ; les adresses de wallet brutes et \`did:pkh\` ne sont plus acceptés. Le SDK réalise l'auto-onboarding du \`did:stellar\` de l'émetteur via \`getOrCreateIssuerIdentity\`, les intégrateurs obtiennent donc la configuration du DID d'émetteur gratuitement (sur un serveur, fournissez d'abord au client un \`storage\` persistant ; voir **Notes**).
 
 ### Type Signer
 
@@ -108,7 +108,7 @@ Révoque un credential. L'appel envoie l'\`owner\` à l'API afin que le bon coff
   date?: string;                   // Date de révocation au format ISO (optionnel)
   sourcePublicKey?: string;        // Signataire G explicite (omettre pour les valeurs par défaut / flux relayer)
   userSalt?: string;               // Sel de 32 octets sélectionnant un coffre non par défaut pour le propriétaire (optionnel)
-  contractId?: string;             // ID du contrat (optionnel, utilise la valeur par défaut configurée)
+  contractId?: string;             // Accepté pour compatibilité ; l'API dérive le coffre de owner + userSalt
 }
 \`\`\`
 
@@ -149,6 +149,7 @@ Le hook gère automatiquement la distinction entre les réponses prepare et subm
 - La méthode \`issue\` stocke automatiquement le credential dans le coffre et le marque comme valide en une seule transaction
 - Le titulaire est \`credentialSubject.id\` dans \`vcData\` (un DID) ; il n'y a pas de champ titulaire séparé
 - L'\`issuerDid\` doit être un \`did:stellar\` enregistré et résoluble ; le SDK réalise son auto-onboarding via \`getOrCreateIssuerIdentity\`
+- Dans un navigateur, l'identité créée persiste dans IndexedDB. Sur un serveur, l'auto-onboarding lève \`EphemeralIssuerStorageError\` sauf si le client a été construit avec un \`storage\` persistant (ou \`allowEphemeralStorage: true\` pour les tests) ; voir **ActaClient**
 - La méthode \`revoke\` envoie l'\`owner\` à l'API et exige que le propriétaire (\`owner\`) signe la transaction
 - La date de révocation est automatiquement définie sur la date actuelle si elle n'est pas fournie
     `,

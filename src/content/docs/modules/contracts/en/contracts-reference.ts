@@ -28,7 +28,7 @@ The public interface of ACTA's Soroban contracts, for teams integrating at the c
 |----------|---------|------|
 | \`vc-vault\` | 0.4.0 | Single-tenant credential vault, one per owner, instantiated by the factory from a template WASM |
 | \`vc-vault-factory\` | 0.1.0 | One per network; deploys vaults deterministically and quotes the issuance fee |
-| \`did-stellar-registry\` | 0.2.0 | Issuer DID records (see [DID section](doc:did-registry)) |
+| \`did-stellar-registry\` | 0.3.0 (testnet) / 0.2.0 (mainnet) | Issuer DID records (see [DID section](doc:did-registry)); 0.3.0 adds \`register_sponsored\` |
 
 ## vc-vault
 
@@ -54,7 +54,7 @@ Each vault is constructed by the factory with \`(vault_owner, contract_admin, di
 | \`set_vault_admin(new_admin)\` | Vault admin | |
 | \`deny_issuer(issuer_addr)\` | Vault admin | No-op if already denied; list capped at 1,000 |
 | \`allow_issuer(issuer_addr)\` | Vault admin | No-op if absent |
-| \`revoke_vault()\` | Vault admin | **Irreversible**; blocks all writes |
+| \`revoke_vault()\` | Vault admin | **Irreversible**; blocks issuance, \`push\`/\`receive_push\`, \`set_vault_admin\`, \`set_vault_did\` and issuer-list changes. The owner can still \`revoke\` existing credentials |
 | \`issue(vc_id, vc_data, vault_contract, issuer_addr, issuer_did) -> String\` | Issuer | Charges the factory-quoted fee from the issuer; duplicate \`vc_id\` fails |
 | \`batch_issue(issuer_addr, vault_contract, issuer_did, vcs) -> Vec<String>\` | Issuer | \`vcs\` = list of \`(vc_id, vc_data)\`, 1 to 5 entries; single fee transfer of unit x n |
 | \`revoke(vc_id, date)\` | Vault owner | Credential must be valid; status becomes \`Revoked(date)\` |
@@ -98,7 +98,8 @@ Constructed once per network with \`VaultInitMeta { vault_hash, contract_admin }
 | \`quote_fee(issuer) -> FeeQuote\` | None | \`{ enabled, amount, token, dest }\`; per-issuer custom fee (with optional expiry) wins over the standard fee |
 | \`set_fee_config(token, dest, standard)\` | Admin | |
 | \`set_fee_enabled(enabled)\` | Admin | Enabling requires token + dest + standard configured |
-| \`set_fee_standard(amount)\` / \`set_min_fee(amount)\` | Admin | Amounts validated non-negative, above the min fee, and at most 10^18 |
+| \`set_fee_standard(amount)\` | Admin | Validated non-negative, at least the configured min fee, and at most 10^18 |
+| \`set_min_fee(amount)\` | Admin | Validated non-negative and at most 10^18 |
 | \`set_fee_custom(issuer, amount, expires_at?)\` / \`remove_fee_custom(issuer)\` | Admin | Expiry must be in the future |
 | \`nominate_admin\` / \`accept_admin\` / \`get_admin\` | Admin / nominee / none | Two-step handover |
 
@@ -135,7 +136,7 @@ The \`vc-vault\` contract has no standalone contract ID on either network: it ex
 ## Immutability & storage
 
 - **No upgrade entrypoints**: neither the vault (since 0.4.0) nor the factory can swap their code.
-- Vault credential data and indexes live in **persistent** Soroban storage; instance storage holds admin state. TTLs are extended on both reads and writes (threshold ~30 days, bump ~180 days at 5-second ledgers).
+- Vault credential data, indexes, and vault metadata (owner, vault admin, DID, factory address, revoked flag) live in **persistent** Soroban storage; **instance** storage holds only the contract admin and a pending admin nomination. TTLs are extended on both reads and writes (threshold ~30 days, bump ~180 days at 5-second ledgers).
 - Contracts are built for the \`wasm32v1-none\` target and optimized with the Stellar CLI.
     `,
 };

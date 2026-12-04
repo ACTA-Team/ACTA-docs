@@ -10,6 +10,9 @@ export const errors: DocPage = {
     "Authentication & authorization",
     "Validation errors",
     "Issuer DID errors",
+    "Request body errors",
+    "Sponsored DID registration errors",
+    "Issuer registry errors",
     "Rate limiting",
     "Prepare/Submit errors",
     "Contract errors over HTTP",
@@ -43,25 +46,28 @@ Unknown paths return \`404 not_found\`; unhandled exceptions return \`500 intern
 
 | Status | Meaning |
 |--------|---------|
-| 200 / 201 | Success (201 for submits and key creation) |
-| 400 | Invalid parameters or malformed request |
-| 401 | Missing, invalid, or expired API key |
-| 403 | Role or ownership not allowed, or forbidden origin |
+| 200 | Success (prepare and reads) |
+| 201 | Success (submit) |
+| 400 | Invalid parameters, malformed request or invalid JSON body |
+| 401 | Missing, invalid, inactive or expired API key or wallet session |
+| 403 | Role, scope or wallet binding not allowed |
 | 404 | Resource or route not found |
 | 409 | Conflict (already exists / already revoked / stale state) |
-| 410 | Gone (revoked vault) |
-| 413 | Payload or field too large |
+| 410 | Gone (revoked vault, deactivated DID) |
+| 413 | Request body over 512 KB, or a field too large |
 | 429 | Rate limit exceeded |
 | 500 | Internal error (carries \`trace_id\`) |
+| 501 | Not supported on this network (sponsored DID registration on mainnet) |
+| 502 | Upstream unavailable (routes forwarded to the ACTA backend) |
 | 503 | Dependency unavailable (e.g. rate limiter, contract not initialized) |
 
 ## Authentication & authorization
 
 | Code | Status | Meaning & what to try |
 |------|--------|-----------------------|
-| \`401\` (missing/invalid key) | 401 | No \`X-ACTA-Key\` header, unknown key, or expired key. **Try:** create a key (see [API Keys](doc:api-keys)) and send it on every \`/contracts/*\` request. |
-| \`network_mismatch\` | 400 | \`metadata.network\` does not match the base URL's network. **Try:** align the body with the host you call. |
-| Ownership violation | 403 | On \`issue\`, \`batch-issue\`, \`list-vc-ids\`, \`get-vc\`, and \`push\`, the \`owner\` / \`fromOwner\` must equal the wallet bound to your API key (admin keys exempt). **Try:** use the key created for that wallet. |
+| \`unauthorized\` | 401 | No key header, unknown or inactive key, expired key, or an invalid/expired wallet session. A key is resolved against the network of the host you call, so a testnet key sent to \`production-api\` (or the reverse) is also \`unauthorized\`. **Try:** create a key on the right network (see [API Keys](doc:api-keys)) and send it on every \`/contracts/*\` request. |
+| \`forbidden\` | 403 | The role is not allowed (issuer-registry writes need an admin key), or a wallet binding failed: \`owner\` / \`fromOwner\` on \`list-vc-ids\`, \`get-vc\` and \`push\`; \`issuer\` (and \`sourcePublicKey\`) on \`issue\` and \`batch-issue\`; \`sponsor\` (and \`sourcePublicKey\`) on sponsored routes. Admin keys are exempt from the bindings. **Try:** use the key created for that wallet. |
+| \`insufficient_scope\` | 403 | The key carries scopes and none of them allows this route (see [API Keys](doc:api-keys)). **Try:** create a key with the needed scope, or one without scopes. |
 
 ## Validation errors
 
@@ -83,6 +89,38 @@ Returned as \`400\` with a field-specific code:
 ## Issuer DID errors
 
 The full family (\`issuerDid_required\`, \`issuerDid_invalid\`, \`issuerDid_unresolvable\`, \`issuerDid_controller_mismatch\`, \`issuerDid_network_mismatch\`, \`issuerDid_deactivated\`, \`issuerDid_registry_unavailable\`) is documented with remedies in **[Contract errors](doc:contract-errors)**, and the did:stellar background lives in the **[DID section](doc:did-overview)**.
+
+## Request body errors
+
+| Code | Status | Meaning |
+|------|--------|---------|
+| \`invalid_json\` | 400 | The body is not valid JSON |
+| \`payload_too_large\` | 413 | The body exceeds the 512 KB limit |
+| \`bad_request\` | 400 | Other malformed requests, including an \`Idempotency-Key\` header over 200 characters |
+
+## Sponsored DID registration errors
+
+Returned by \`POST /contracts/did/register-sponsored\` (see [Sponsored Vault](doc:api-sponsored-vault)):
+
+| Code | Status | Meaning |
+|------|--------|---------|
+| \`register_sponsored_unsupported\` | 501 | The network's \`did-stellar-registry\` has no \`register_sponsored\` (mainnet today). Check \`GET /config\` → \`didRegisterSponsoredSupported\` first |
+| \`sponsor_is_controller\` | 409 | \`sponsor\` equals \`record.controller\`; use the normal self-registration instead |
+| \`sponsor_required\` / \`did_required\` / \`record_required\` / \`controller_required\` | 400 | Missing body field |
+| \`did_network_mismatch\` | 400 | The \`did\` names a different network than the host |
+| \`did_already_exists\`, \`invalid_auth_key_count\`, \`duplicate_key\`, \`service_endpoint_invalid\`, ... | 400-413 | On-chain registry errors, mapped by number. The full list is in [Contract errors](doc:contract-errors) |
+
+## Issuer registry errors
+
+Returned by the \`/contracts/issuer-registry/*\` routes (see [Issuer Registry](doc:api-contract-info)):
+
+| Code | Status | Meaning |
+|------|--------|---------|
+| \`contractId_invalid\` | 400 | No \`vc-issuer-registry\` contract is configured on this instance (the case on both public networks today) |
+| \`issuer_not_found\` | 404 | The issuer was never registered or was removed |
+| \`issuer_already_exists\` | 409 | The issuer is already registered |
+| \`issuer_registry_not_initialized\` | 503 | The registry contract has no admin yet |
+| \`invalid_issuer_metadata\` | 400 | \`name\`, \`did\` or \`url\` is malformed or too long |
 
 ## Rate limiting
 
@@ -125,11 +163,16 @@ When a Soroban contract rejects the operation, the API maps \`Error(Contract, #N
 | \`fee_out_of_bounds\` | 400 | Batch fee total overflowed |
 | \`contract_not_initialized\` | 503 | Contract state missing; check the network |
 | \`no_pending_admin\` | 404 | Admin accept without a pending nomination |
+| \`issuer_already_authorized\` | 409 | Legacy code kept for older vaults |
+| \`not_authorized_sponsor\` | 403 | Legacy sponsor allow-list code kept for older vaults |
+| \`parent_vc_invalid\` | 400 | Legacy linked-issuance code kept for older vaults |
+| \`limit_too_large\` | 400 | Pagination \`limit\` above 200 |
+| \`invalid_fee_amount\` | 400 | A fee value is negative or out of range |
 
 For the underlying on-chain semantics (and USDC/XLM fee failures like missing trustlines), see **[Contract errors](doc:contract-errors)**.
 
 ## Idempotent retries
 
-Contract write routes accept an \`Idempotency-Key\` header (up to 200 chars). The first response for a key is cached for 24 hours; retries replay it with the \`Idempotency-Replayed: true\` header. Use it to make submit retries safe after timeouts or \`tx_submit_error\`.
+Contract write routes accept an \`Idempotency-Key\` header (up to 200 chars; longer returns \`400 bad_request\`). The first response for a key is cached for 24 hours; retries replay it with the \`Idempotency-Replayed: true\` header. \`5xx\` responses are never cached, so a retry after \`tx_submit_error\` runs again. Use it to make submit retries safe after timeouts. If the API instance has no Redis, the header is ignored.
     `,
 };

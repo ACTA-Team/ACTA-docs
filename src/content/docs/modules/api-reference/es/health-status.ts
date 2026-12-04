@@ -44,12 +44,14 @@ Obtiene la configuración pública de red. **No requiere autenticación** (endpo
 
 \`\`\`json
 {
-  "rpcUrl": "https://soroban-testnet.stellar.org:443",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "networkType": "testnet",
   "factoryContractId": "C...",
   "vaultWasmHash": "2bd0323a...",
   "didStellarRegistryId": "C...",
+  "didStellarRegistryVersion": "0.3.0",
+  "didRegisterSponsoredSupported": true,
   "actaContractId": "C..."
 }
 \`\`\`
@@ -58,6 +60,8 @@ Obtiene la configuración pública de red. **No requiere autenticación** (endpo
 - **networkType**: \`testnet\` o \`mainnet\`.
 - **vaultWasmHash**: hash del WASM plantilla \`vc-vault\` que despliega el factory.
 - **didStellarRegistryId**: id del contrato del registro \`did:stellar\` usado para resolver los DID de emisores.
+- **didStellarRegistryVersion**: versión de ese contrato registry (hoy testnet \`0.3.0\`, mainnet \`0.2.0\`).
+- **didRegisterSponsoredSupported**: \`true\` cuando \`POST /contracts/did/register-sponsored\` está disponible en esta red (hoy solo testnet).
 - **actaContractId**: alias de retrocompatibilidad de \`factoryContractId\`.
 
 **Ejemplo:**

@@ -62,10 +62,10 @@ Une clé peut être restreinte à un sous-ensemble de ce que son rôle autorise 
 | Scope | Autorise |
 | --- | --- |
 | \`credentials:issue\` | Émettre des credentials, à l'unité ou par lot |
-| \`credentials:read\` | Lire la liste des credentials d'un vault et leur contenu |
+| \`credentials:read\` | Lire la liste des credentials d'un vault, leur contenu et leur nombre |
 | \`credentials:revoke\` | Révoquer un credential |
 | \`vault:write\` | Créer un vault et y pousser des credentials |
-| \`vault:admin\` | Modifier la propriété, le DID et les permissions d'émetteur du vault |
+| \`vault:admin\` | Modifier la propriété, le DID et les permissions d'émetteur du vault, et révoquer le vault |
 | \`sponsor\` | Payer le déploiement du vault d'une autre personne |
 
 Ils se choisissent à la création de la clé. Le cas courant est une intégration

@@ -46,7 +46,7 @@ Consulta **[Resumen del SDK de credenciales](doc:sdk-overview)** y las páginas 
 
 Conecta wallets de Stellar para autenticación de usuarios y firma de transacciones:
 
-1. **UI de wallet**: integra un adaptador Stellar; **[Stellar Wallets Kit](https://stellarwalletskit.dev)** cubre Freighter, Albedo, WalletConnect y más.
+1. **UI de wallet**: integra un adaptador Stellar; **[Stellar Wallets Kit](https://stellarwalletskit.dev)** cubre Freighter, Albedo, xBull, WalletConnect y más.
 2. **Conectar wallet**: el usuario conecta Freighter u otra wallet compatible.  
 3. **Firmar transacciones**: usa los endpoints de preparación de ACTA en **[Operaciones de Bóveda (Escritura)](doc:api-vault-write)** y **[Operaciones de Credenciales](doc:api-credentials)**; tu callback \`signTransaction\` firma el XDR sin firmar que devuelve la API.
 

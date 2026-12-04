@@ -64,7 +64,7 @@ Le \`didId\` de 128 bits est **opaque** : il n'est délibérément dérivé d'au
 
 ## Modèle de contrôleur
 
-Le **contrôleur** est un compte Stellar classique (\`G...\`). Chaque mutation de l'enregistrement DID (\`update\`, \`transfer_controller\`, \`deactivate\`) exige la signature du contrôleur actuel : le contrat applique \`controller.require_auth()\`. Il n'existe aucun rôle privilégié dans la couche HTTP.
+Le **contrôleur** est une adresse Stellar : un compte classique (\`G...\`) ou, depuis la bibliothèque 0.1.2, un contrat Soroban (\`C...\`, un smart account qui autorise via son propre \`__check_auth\`). Le compte qui paie et soumet la transaction (\`sourcePublicKey\`) doit rester un compte classique \`G...\`. Chaque mutation de l'enregistrement DID (\`update\`, \`transfer_controller\`, \`deactivate\`) exige la signature du contrôleur actuel : le contrat applique \`controller.require_auth()\`. Il n'existe aucun rôle privilégié dans la couche HTTP.
 
 ## Le document DID
 
@@ -128,6 +128,7 @@ Les clés brutes doivent faire 32 octets. La **même clé peut apparaître dans 
 | Opération | Signée par | Notes |
 |-----------|-----------|-------|
 | \`register\` | Le contrôleur de l'enregistrement | Crée le DID ; \`version\` démarre à 1 |
+| \`register_sponsored\` | Un sponsor (pas le contrôleur) | Registre v0.3.0, uniquement sur testnet aujourd'hui ; le sponsor paie et signe, pas le contrôleur |
 | \`update\` | Contrôleur actuel | **Remplacement complet de l'enregistrement** (pas un patch) ; exige \`expectedVersion\` |
 | \`transfer_controller\` | Contrôleur actuel | Fait tourner le wallet de contrôle ; la chaîne du DID reste inchangée |
 | \`deactivate\` | Contrôleur actuel | **Irréversible** ; le DID se résout comme une pierre tombale avec HTTP \`410 Gone\` |

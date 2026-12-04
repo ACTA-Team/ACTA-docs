@@ -78,8 +78,9 @@ Si tu modelo de amenazas exige que ACTA nunca vea el payload, cifra \`vcData\` d
 
 ## Control de acceso de la API
 
-- Las API keys son hex aleatorio de 64 caracteres, guardadas hasheadas, con **expiración de 6 meses** y rate limits por rol (ver **[Resumen de API](doc:api-overview)**).
-- **Vínculo de propiedad**: los endpoints que exponen o escriben datos de un titular (\`issue\`, \`batch-issue\`, \`list-vc-ids\`, \`get-vc\`, \`push\`) exigen que el \`owner\` del request sea la wallet de la key. Las mutaciones del issuer-registry son la única superficie que aún requiere rol admin.
+- Las API keys son hex aleatorio de 64 caracteres, guardadas hasheadas, con rate limits por rol (ver **[Resumen de API](doc:api-overview)**). Las keys de autoservicio las crea acta-backend tras una firma de la wallet, quedan ligadas a esa wallet y **no expiran**; una wallet puede tener hasta 5 keys activas por red.
+- **Sesiones de wallet**: iniciar sesión con una wallet (como hace el dApp) entrega un token de sesión que se envía como \`Authorization: Bearer ...\`. Dura **12 horas**, está ligado a la wallet que firmó y se trata como una credencial de rol estándar.
+- **Vínculo con la wallet**: en \`issue\` y \`batch-issue\`, el \`issuer\` del request (y \`sourcePublicKey\`, si se envía) debe ser la wallet de la key; el \`owner\` es el destinatario y puede ser cualquier dirección. En \`list-vc-ids\`, \`get-vc\` y \`push\`, el \`owner\` debe ser la wallet de la key. Las mutaciones del issuer-registry son la única superficie que aún requiere rol admin.
 - Las escrituras soportan \`Idempotency-Key\` para reintentos seguros; todos los errores llevan \`request_id\` para trazabilidad (ver **[Errores](doc:api-errors)**).
 
 ## Inmutabilidad de contratos
