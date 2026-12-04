@@ -40,12 +40,19 @@ jobs:
           registry-url: https://registry.npmjs.org
           scope: "@acta-team"
 
+      # Skip when this version is already on npm (a re-run, or a manual publish
+      # by a maintainer); any other failure, such as a missing token, fails the job.
       - name: Publish to npmjs.org
         working-directory: packages/docs-mcp
-        run: npm publish --access public --ignore-scripts
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "@acta-team/docs-mcp@$VERSION" version >/dev/null 2>&1; then
+            echo "@acta-team/docs-mcp@$VERSION is already on npmjs.org, skipping."
+          else
+            npm publish --access public --ignore-scripts
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        continue-on-error: true
 
       # GitHub Packages: this is what populates the "Packages" panel on the repo page.
       - uses: actions/setup-node@v4
@@ -56,7 +63,13 @@ jobs:
 
       - name: Publish to GitHub Packages
         working-directory: packages/docs-mcp
-        run: npm publish --registry=https://npm.pkg.github.com --ignore-scripts
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "@acta-team/docs-mcp@$VERSION" version --registry=https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "@acta-team/docs-mcp@$VERSION is already on GitHub Packages, skipping."
+          else
+            npm publish --registry=https://npm.pkg.github.com --ignore-scripts
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -67,9 +80,8 @@ jobs:
             | tar xz mcp-publisher
           sudo mv mcp-publisher /usr/local/bin/
 
-      # Re-running for a version that is already published is expected (manual
-      # dispatch, re-run of a tag), and both registries reject it. Tolerate that
-      # here so a repeat run is a no-op instead of a hard failure.
+      # The MCP Registry rejects a version it already has. Tolerate that so a
+      # re-run is a no-op instead of a hard failure.
       - name: Publish to MCP Registry
         working-directory: packages/docs-mcp
         run: |
