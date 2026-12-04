@@ -29,7 +29,7 @@ Las versiones que describe esta documentación, cómo encajan entre sí y qué c
 | Contrato vc-vault | WASM de plantilla | 0.4.0 |
 | Contrato vc-vault-factory | por red | 0.1.0 |
 | Contrato did-stellar-registry | mainnet / testnet | 0.2.0 / 0.3.0 |
-| Servidor MCP de docs | \`@acta-team/docs-mcp\` | 0.1.4 |
+| Servidor MCP de docs | \`@acta-team/docs-mcp\` | 0.1.5 |
 
 ## Compatibilidad
 

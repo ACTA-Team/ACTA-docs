@@ -7,13 +7,13 @@
     "source": "github",
     "subfolder": "packages/docs-mcp"
   },
-  "version": "0.1.4",
+  "version": "0.1.5",
   "websiteUrl": "https://docs.acta.build",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@acta-team/docs-mcp",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "transport": {
         "type": "stdio"
       },
