@@ -10,7 +10,7 @@ export const sponsoredVault: DocPage = {
 
 \`ActaClient.sponsoredVaultCreate\` envuelve **\`POST /contracts/sponsored-vault/create\`** (prepare/submit del \`deploy_sponsored\` del factory), obtenido con \`useActaClient()\` dentro de \`ActaConfig\`.
 
-On-chain el patrocinio es **abierto**: cualquier sponsor puede desplegar una bóveda patrocinada para un owner. La llamada de contrato subyacente es el \`deploy_sponsored\` del factory (reemplaza al antiguo método \`create_sponsored_vault\` de la bóveda). Ten en cuenta que la ruta HTTP requiere una **API key con rol admin**, así que configura \`ActaConfig\` / \`ActaClient\` con una clave admin para usar este método.
+On-chain el patrocinio es **abierto**: cualquier sponsor puede desplegar una bóveda patrocinada para un owner. La llamada de contrato subyacente es el \`deploy_sponsored\` del factory (reemplaza al antiguo método \`create_sponsored_vault\` de la bóveda). La ruta HTTP está abierta a **API keys estándar** con el scope \`sponsor\` (las keys sin scopes no tienen restricción), y el \`sponsor\` (y \`sourcePublicKey\`) debe ser la wallet vinculada a la key: una key puede patrocinar con su propia cuenta y con ninguna otra.
 
 Semántica Soroban, modos de autorización y JSON de petición están en **Referencia API → Bóveda patrocinada** (\`api-sponsored-vault\`). Esta página documenta el **uso en TypeScript** solo de la superficie pública.
 
@@ -32,7 +32,7 @@ client.sponsoredVaultCreate(
         owner: string;            // Propietario de la bóveda
         didUri: string;           // URI del DID guardado para la bóveda
         sourcePublicKey: string;  // Debe ser el sponsor
-        contractId?: string;
+        contractId?: string;      // Aceptado por compatibilidad, la API lo ignora
       }
     | { signedXdr: string }
 ): Promise<SponsoredVaultCreateResponse>

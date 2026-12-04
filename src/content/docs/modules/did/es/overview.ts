@@ -64,7 +64,7 @@ El \`didId\` de 128 bits es **opaco**: deliberadamente no se deriva de ninguna c
 
 ## Modelo de controller
 
-El **controller** es una cuenta Stellar clásica (\`G...\`). Cada mutación del registro (\`update\`, \`transfer_controller\`, \`deactivate\`) requiere la firma del controller actual: el contrato exige \`controller.require_auth()\`. No hay ningún rol privilegiado en la capa HTTP.
+El **controller** es una dirección Stellar: una cuenta clásica (\`G...\`) o, desde la librería 0.1.2, un contrato Soroban (\`C...\`, una smart account que autoriza con su propio \`__check_auth\`). La cuenta que paga y envía la transacción (\`sourcePublicKey\`) debe seguir siendo una cuenta clásica \`G...\`. Cada mutación del registro (\`update\`, \`transfer_controller\`, \`deactivate\`) requiere la firma del controller actual: el contrato exige \`controller.require_auth()\`. No hay ningún rol privilegiado en la capa HTTP.
 
 ## El Documento DID
 
@@ -128,6 +128,7 @@ Las claves crudas deben ser de 32 bytes. La **misma clave puede aparecer en más
 | Operación | Firma | Notas |
 |-----------|-------|-------|
 | \`register\` | El controller del registro | Crea el DID; \`version\` empieza en 1 |
+| \`register_sponsored\` | Un sponsor (no el controller) | Registro v0.3.0, hoy solo en testnet; el sponsor paga y firma, el controller no |
 | \`update\` | Controller actual | **Reemplazo completo del registro** (no un patch); requiere \`expectedVersion\` |
 | \`transfer_controller\` | Controller actual | Rota la wallet controladora; el string del DID no cambia |
 | \`deactivate\` | Controller actual | **Irreversible**; el DID se resuelve como tumba (tombstone) con HTTP \`410 Gone\` |

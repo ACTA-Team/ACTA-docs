@@ -29,7 +29,7 @@ API RESTful para la gestión de credenciales ACTA en la blockchain Stellar. Todo
 Las bóvedas de ACTA son **mono-inquilino**: cada owner tiene su propio contrato \`vc-vault\`. Las bóvedas se despliegan de forma determinista mediante un único **\`vc-vault-factory\`** por red. Como el despliegue es determinista, la API y el SDK derivan la dirección de la bóveda de un owner a partir de \`(factory, owner, userSalt)\` sin almacenarla: solo pasas el \`owner\`.
 
 - **\`userSalt\`** (opcional): salt de 32 bytes que distingue varias bóvedas para el mismo owner. El valor por defecto son **32 bytes en cero**, lo que produce una única bóveda canónica por owner. Usa un \`userSalt\` distinto solo si quieres ejecutar más de una bóveda por owner.
-- **\`vaultContract\`** (opcional, lecturas): el id del contrato de bóveda ya resuelto (\`C...\`). Si se omite, la API lo resuelve desde \`owner\` (y \`userSalt\`) vía el factory. Úsalo para saltarte la resolución si ya conoces la dirección.
+- **\`vaultContract\`** (opcional, solo \`issue\`, \`batch-issue\` y \`set-vault-did\`): el id del contrato de bóveda ya resuelto (\`C...\`). Si se omite, la API lo resuelve desde \`owner\` (y \`userSalt\`) vía el factory. Los endpoints de lectura no lo aceptan: siempre derivan la bóveda de \`owner\` y \`userSalt\`.
 
 La mayoría de los endpoints reciben \`owner\` (y opcionalmente \`userSalt\`). Ya no hay un \`contractId\` por solicitud para sobrescribir la bóveda: el factory es dueño del despliegue y de la derivación de direcciones.
 
@@ -47,6 +47,8 @@ https://sandbox-api.acta.build
 https://production-api.acta.build
 \`\`\`
 
+Ambos hosts también aceptan los prefijos de ruta opcionales \`/api/{mainnet|testnet}\` y \`/v1\` (por ejemplo \`https://sandbox-api.acta.build/api/testnet/contracts/...\`) y los quitan antes de enrutar, para que las integraciones antiguas sigan funcionando. El código nuevo debe llamar las rutas sin prefijo.
+
 ## Autenticación
 
 Las rutas de **contrato** (\`/contracts/*\` - bóveda lectura/escritura, bóveda patrocinada, operaciones VC, versión del contrato, etc.) requieren una API key válida en cada solicitud. Envíala en el header:
@@ -56,6 +58,8 @@ X-ACTA-Key: tu_api_key_aqui
 \`\`\`
 
 \`X-ACTA-Key\` es el header canónico; también se aceptan \`x-api-key\` y \`Authorization: Bearer <key>\`. Las API keys son cadenas hex de 64 caracteres (sin prefijo).
+
+**Sesiones de wallet:** el dApp inicia sesión con una firma de la wallet y envía el token de sesión resultante (prefijo \`acs1.\`) como \`Authorization: Bearer <token>\` en lugar de una API key. Una sesión se trata como una key **standard** sin scopes vinculada a esa wallet, vale para una sola red y expira a las 12 horas. Las integraciones deben seguir usando API keys.
 
 Las **rutas públicas** no necesitan API key: \`GET /health\` y \`GET /config\`. Todo lo demás requiere una key.
 
@@ -69,7 +73,7 @@ La emisión se autoriza on-chain de todos modos: \`issue\` llama a \`issuer_addr
 
 **Enforcement de sponsor:** \`POST /contracts/sponsored-vault/create\` está abierto a keys estándar, pero el \`sponsor\` (y el \`sourcePublicKey\`, si se envía) debe coincidir con el \`wallet_address\` vinculado a tu API key, de modo que solo puedas pagar un despliegue con tu propia cuenta. El \`owner\` queda deliberadamente sin restricción: patrocinar la bóveda de otra persona es justamente para lo que sirve el endpoint.
 
-**Rol admin:** las mutaciones del issuer-registry (\`POST\`, \`PATCH\` y \`DELETE\` bajo \`/contracts/issuer-registry/\`) requieren una key con rol **admin**. El resto de endpoints documentados aquí acepta una key standard.
+**Rol admin:** las mutaciones del issuer-registry (\`POST\`, \`PATCH\` y \`DELETE\` bajo \`/contracts/issuer-registry/\`) requieren una key con rol **admin**. El resto de endpoints documentados aquí acepta una key standard. Ver [Issuer Registry](doc:api-contract-info): hoy el contrato \`vc-issuer-registry\` no está desplegado en ninguna red pública.
 
 ### Obtener una API Key
 
@@ -162,12 +166,14 @@ Devuelve la configuración pública de la red. **No requiere API key** y no tien
 
 \`\`\`json
 {
-  "rpcUrl": "https://soroban-testnet.stellar.org:443",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "networkType": "testnet",
   "factoryContractId": "C...",
   "vaultWasmHash": "2bd0323a...",
   "didStellarRegistryId": "C...",
+  "didStellarRegistryVersion": "0.3.0",
+  "didRegisterSponsoredSupported": true,
   "actaContractId": "C..."
 }
 \`\`\`
@@ -176,6 +182,8 @@ Devuelve la configuración pública de la red. **No requiere API key** y no tien
 - **networkType**: \`testnet\` o \`mainnet\`.
 - **vaultWasmHash**: hash del WASM plantilla \`vc-vault\` que despliega el factory.
 - **didStellarRegistryId**: id del contrato del registro \`did:stellar\` usado para resolver los DID de emisores.
+- **didStellarRegistryVersion**: versión de ese contrato registry (hoy testnet \`0.3.0\`, mainnet \`0.2.0\`).
+- **didRegisterSponsoredSupported**: \`true\` cuando \`POST /contracts/did/register-sponsored\` está disponible en esta red (hoy solo testnet).
 - **actaContractId**: alias de retrocompatibilidad de \`factoryContractId\`.
 
 ## Manejo de errores
@@ -202,12 +210,15 @@ Los endpoints autenticados tienen límite de tasa **por API key** sobre una vent
 | standard | 60 | 20 |
 | early | 300 | 100 |
 | admin | 200 | 50 |
+| custom | 60 | 20 |
 
 - Headers de respuesta: \`X-RateLimit-Limit\` / \`X-RateLimit-Remaining\` (lecturas), \`X-WriteRateLimit-*\` (escrituras) y \`Retry-After\` en \`429\` (\`rate_limit_exceeded\` / \`write_rate_limit_exceeded\`)
+- Las lecturas \`POST\` (\`list-vc-ids\`, \`get-vc\`, \`verify-vc\`) usan el stack de escritura, así que cada llamada cuenta contra **ambos** buckets, lectura y escritura.
+- Las keys \`custom\` empiezan con los límites standard; ACTA puede subirlos por key.
 
 ## Idempotencia
 
-Las rutas de escritura de contratos aceptan un header opcional \`Idempotency-Key\` (hasta 200 caracteres). La primera respuesta para una key dada se guarda en caché durante 24 horas y se reproduce en los reintentos con el header \`Idempotency-Replayed: true\` - útil para reintentar submits de forma segura.
+Las rutas de escritura de contratos aceptan un header opcional \`Idempotency-Key\` (hasta 200 caracteres; un valor más largo devuelve \`400 bad_request\`). La primera respuesta para una key dada se guarda en caché durante 24 horas y se reproduce en los reintentos con el header \`Idempotency-Replayed: true\`, útil para reintentar submits de forma segura. Las keys tienen alcance por API key. Las respuestas \`5xx\` nunca se guardan, así que un submit fallido se puede reintentar con la misma key. La idempotencia necesita el Redis de la API; en una instancia sin Redis el header se acepta pero se ignora.
 
 ## Pruébalo en Swagger
 

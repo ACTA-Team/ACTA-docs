@@ -41,7 +41,7 @@ Les termes utilisés dans cette documentation, en langage simple.
 - **Factory (\`vc-vault-factory\`)** : le contrat qui déploie les coffres (une factory par réseau) et cote les frais d'émission.
 - **\`userSalt\`** : une valeur optionnelle de 32 octets qui permet à un propriétaire d'avoir plus d'un coffre. Omise, vous obtenez le coffre canonique.
 - **Deny-by-exception** : le modèle d'émetteurs d'ACTA : n'importe qui peut émettre dans un coffre sauf si le propriétaire le bloque explicitement.
-- **Coffre sponsorisé** : un coffre déployé et payé par un tiers (le sponsor) pour le compte d'un propriétaire. La route HTTP exige une API key admin ; les clés admin sont provisionnées par l'équipe ACTA, pas en libre-service (contactez le [Support](doc:support)).
+- **Coffre sponsorisé** : un coffre déployé et payé par un tiers (le sponsor) pour le compte d'un propriétaire. La route HTTP accepte une API key standard avec le scope \`sponsor\`, et le sponsor doit être le wallet de la clé elle-même.
 - **Soroban** : la plateforme de smart contracts de Stellar, où s'exécutent les contrats d'ACTA.
 - **Contract ID** : une adresse de contrat Soroban, commençant par \`C...\`.
 
@@ -51,7 +51,7 @@ Les termes utilisés dans cette documentation, en langage simple.
 - **Prepare/submit** : le flux d'écriture en deux étapes d'ACTA : l'API prépare un XDR non signé, votre wallet le signe, et vous soumettez le XDR signé en retour.
 - **\`signTransaction\` / Signer** : le callback fourni par votre application pour que le wallet de l'utilisateur signe un XDR.
 - **Network passphrase** : une chaîne identifiant le réseau Stellar (testnet ou mainnet) qui doit être utilisée lors de la signature.
-- **API key** : le credential pour appeler l'API ACTA, envoyé dans l'en-tête \`X-ACTA-Key\`. Une par wallet et par réseau, expire au bout de 6 mois.
+- **API key** : le credential pour appeler l'API ACTA, envoyé dans l'en-tête \`X-ACTA-Key\`. Jusqu'à 5 clés actives par wallet et par réseau ; les clés en libre-service n'expirent pas. La dApp peut aussi appeler l'API avec un jeton de session de wallet.
 - **Limite de débit** : le plafond de requêtes par minute par clé ; le dépasser renvoie HTTP 429.
 - **Clé d'idempotence** : un en-tête optionnel qui rend le réessai d'une écriture sûr : la même clé rejoue la réponse originale au lieu d'exécuter deux fois.
 - **Trustline** : l'adhésion d'un compte Stellar pour détenir un jeton comme l'USDC. Les émetteurs mainnet ont besoin d'une trustline USDC pour payer les frais.

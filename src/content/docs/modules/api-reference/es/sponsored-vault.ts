@@ -10,6 +10,7 @@ export const sponsoredVault: DocPage = {
     "API HTTP",
     "Prepare / submit",
     "Notas operativas",
+    "Registro de DID patrocinado",
   ],
   content: `
 # Bóveda patrocinada (Sponsored Vault)
@@ -82,6 +83,51 @@ Este endpoint de escritura sigue el flujo estándar de dos pasos:
 1. **Prepare** - JSON con campos de la operación (sin \`signedXdr\`) devuelve \`xdr\` + \`network\` passphrase.
 2. **Firmar** - la wallet Stellar firma el XDR para cumplir los requisitos de auth del sponsor.
 3. **Submit** - haz POST a la misma ruta con \`{ "signedXdr" }\` y devuelve \`tx_id\`.
+
+## Registro de DID patrocinado
+
+### POST /contracts/did/register-sponsored
+
+Registra un \`did:stellar\` que paga un **sponsor** y controla otra cuenta. Llama a \`register_sponsored(sponsor, did_id, initial_record)\` en el \`did-stellar-registry\`: solo firma el sponsor, y \`record.controller\` es dueño del DID desde la versión 1, así que quien paga nunca tiene la custodia. Úsalo para incorporar a un holder o a un emisor sin obligarlos a fondear una cuenta primero.
+
+**Solo testnet.** Requiere \`did-stellar-registry\` v0.3.0 o posterior. Mainnet sigue en v0.2.0 y responde \`501 register_sponsored_unsupported\`. Detecta la capacidad con \`GET /config\` → \`didRegisterSponsoredSupported\`.
+
+Cualquier API key válida puede llamarlo. No hay vínculo de wallet sobre \`sponsor\`: el sponsor firma la transacción él mismo, así que no paga ninguna key que custodie ACTA.
+
+**Request Body (Prepare):**
+
+\`\`\`json
+{
+  "sponsor": "G...SPONSOR",
+  "did": "did:stellar:testnet:...",
+  "record": {
+    "controller": "G...SUBJECT",
+    "authentication": [{ "publicKeyMultibase": "z6Mk..." }],
+    "assertionMethod": [{ "publicKeyMultibase": "z6Mk..." }],
+    "services": [
+      {
+        "idSuffix": "profile",
+        "serviceType": "LinkedDomains",
+        "serviceEndpoint": "https://example.org"
+      }
+    ]
+  }
+}
+\`\`\`
+
+- **sponsor** (requerido): cuenta \`G...\` que paga y firma
+- **did** (requerido): \`did:stellar:{network}:{didId}\` canónico de la red de **este** host (si no, \`400 did_network_mismatch\`)
+- **record.controller** (requerido): cuenta \`G...\` que será dueña del DID. Debe ser distinta de \`sponsor\` (\`409 sponsor_is_controller\`)
+- **record.authentication** (requerido): de 1 a 3 llaves \`{ publicKeyMultibase }\`
+- **record.assertionMethod** (opcional): de 0 a 3 llaves
+- **record.keyAgreement** (opcional): 0 o 1 llave
+- **record.services** (opcional): de 0 a 3 entradas \`{ idSuffix, serviceType, serviceEndpoint }\`
+- **record.metadataUri**, **record.metadataHash** (opcionales)
+- **sourcePublicKey** (opcional): fuente de la transacción; por defecto \`sponsor\`
+
+El submit se hace con \`{ "signedXdr": "..." }\` como en cualquier otra escritura. Prepare devuelve \`{ xdr, network }\`; Submit devuelve \`{ tx_id }\`.
+
+> **Valida el controller fuera de la cadena.** El registry nunca comprueba que \`record.controller\` pertenezca al sujeto. Una dirección equivocada deja un registro que nadie puede corregir, porque \`update\`, \`transfer_controller\` y \`deactivate\` requieren la firma del controller. Las llaves las debe generar el sujeto, no el sponsor.
 
 ## Notas operativas
 

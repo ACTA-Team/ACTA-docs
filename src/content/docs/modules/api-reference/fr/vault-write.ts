@@ -42,7 +42,7 @@ Déploie (et initialise) le coffre du propriétaire **via la factory**. La facto
 - **owner** (requis) : adresse du propriétaire du coffre (G...).
 - **didUri** (requis) : URI du DID stocké pour le propriétaire du coffre.
 - **userSalt** (optionnel) : sel de 32 octets sélectionnant le coffre de ce propriétaire. 32 octets à zéro par défaut (un coffre canonique par propriétaire).
-- **sourcePublicKey** (requis) : source de la transaction qui signe le XDR préparé.
+- **sourcePublicKey** (optionnel) : source de la transaction qui signe le XDR préparé. Par défaut \`owner\` (ou le relayer lorsque \`owner\` est un contrat \`C...\`).
 
 **Corps de la requête (Submit) :**
 
@@ -164,7 +164,9 @@ Met à jour l'URI du DID stocké pour le coffre du propriétaire. Signé par le 
 
 ### POST /contracts/vault/push
 
-Déplace un credential d'un coffre déployé par la factory vers un autre coffre **ayant le même propriétaire** (par exemple, entre le coffre canonique d'un propriétaire et un coffre avec sel). Le credential est écrit dans le coffre de destination et supprimé du coffre source. \`fromOwner\` doit correspondre au wallet lié à votre API key.
+Appelle \`push(vc_id, dest_vault)\` sur le coffre source, qui copie un credential vers un autre coffre déployé par la factory et le supprime de la source. \`fromOwner\` doit correspondre au wallet lié à votre API key.
+
+> **Limitation actuelle :** le contrat \`vc-vault\` n'accepte qu'un coffre de destination **ayant le même propriétaire** (sinon \`PushOwnerMismatch\`), et l'API dérive les deux coffres de \`fromOwner\` / \`toOwner\` avec le **même** \`userSalt\`. Avec le même propriétaire et le même sel, source et destination désignent le même coffre : cet endpoint ne peut donc pas encore déplacer un credential entre deux de vos coffres. Aucun champ ne permet d'indiquer un autre coffre de destination.
 
 **Corps de la requête (Prepare) :**
 
@@ -178,7 +180,7 @@ Déplace un credential d'un coffre déployé par la factory vers un autre coffre
 }
 \`\`\`
 
-- **sourcePublicKey** (requis) : doit être \`fromOwner\` (l'admin du coffre source signe).
+- **sourcePublicKey** (requis) : doit être \`fromOwner\` (l'admin du coffre source signe). S'il est omis, la réponse est \`400 sourcePublicKey_required\`.
 
 **Réponses :** Prepare renvoie \`{ xdr, network }\` ; Submit renvoie \`{ tx_id }\`.
 
@@ -186,7 +188,7 @@ Déplace un credential d'un coffre déployé par la factory vers un autre coffre
 
 ### POST /contracts/vault/revoke-vault
 
-Révoque complètement le coffre du propriétaire. **Irréversible** : toutes les écritures dans le coffre sont ensuite bloquées.
+Révoque complètement le coffre du propriétaire. **Irréversible** : l'émission et les autres écritures dans le coffre sont ensuite bloquées. Le propriétaire peut toujours révoquer les credentials déjà présents dans le coffre.
 
 **Corps de la requête (Prepare) :**
 
@@ -266,6 +268,6 @@ Tous les endpoints d'écriture suivent le même schéma :
 **Paramètres communs :**
 - **owner** (requis) : adresse du propriétaire du coffre (G...)
 - **userSalt** (optionnel) : sel de 32 octets sélectionnant le coffre du propriétaire ; 32 octets à zéro par défaut (un coffre canonique par propriétaire)
-- **sourcePublicKey** (requis) : source de la transaction qui signera (doit être un signataire autorisé)
+- **sourcePublicKey** : source de la transaction qui signera. Optionnel sur \`create\`, \`deny-issuer\`, \`allow-issuer\` et \`set-vault-did\` (par défaut \`owner\`) ; **requis** sur \`push\`, \`revoke-vault\` et \`set-new-owner\`
     `,
 };

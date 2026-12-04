@@ -20,7 +20,7 @@ const localeSchema = z.enum(LOCALES).default(DEFAULT_LOCALE);
 
 const server = new McpServer({
   name: "acta-docs",
-  version: "0.1.0",
+  version: "0.1.3",
 });
 
 function isDocPage(value: unknown): value is DocPage {

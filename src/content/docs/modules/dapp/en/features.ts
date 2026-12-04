@@ -37,30 +37,37 @@ The credential is automatically:
 - Marked as valid on-chain
 - Available for verification
 
+### Sponsored issuance (issuance codes)
+
+Some templates are **code-gated**: issuing them requires an issuance code provided by ACTA, checked against acta-backend. They are meant for recipients who hold a wallet and nothing else, so the issuer sponsors the onboarding: if needed, the dApp registers the recipient's did:stellar and creates their vault (the issuer signs and pays) before issuing the credential.
+
 ## Credential Templates
 
 The issue form is template-driven, so you never have to write raw JSON:
 
-- **Built-in templates**: ready-made schemas such as course certificates, event attendance, memberships, employee badges, payment receipts, KYC verification, access passes, skill badges, warranties, escrow and contribution records
+- **Built-in templates**: ready-made schemas such as course certificates, event attendance, memberships, employee badges, payment receipts, KYC verification, access passes, skill badges, warranties, escrow and contribution records, plus program-specific certificates (Impacta, TEC / FUNDATEC, Club Digital) that are code-gated
 - **Custom templates**: build your own template with the fields you need; custom templates are saved locally in your browser and always include the base fields (subject DID, issue date, expiration)
 
 ## Vault Management
 
 Your vault is your personal credential storage. Each wallet has an isolated vault.
 
+### Sponsored Vault
+
+Under **Advanced** on the vault page you can create a **sponsored vault**: a vault for another wallet, where your account signs and pays for the on-chain transaction and the other wallet owns the vault. The owner must already have a registered did:stellar, because the vault is bound to its owner DID.
+
 ### View Credentials
 
 1. Go to **Vault** or **Credentials** section
 2. See all credentials stored in your vault
 3. Use search and filters to find specific credentials
-4. Click on a credential to view details
 
 ### Credential Actions
 
-- **View Details** - See full credential information
 - **Share** - Create a shareable link with selective field disclosure
 - **Revoke** - Revoke a credential if needed
-- **Verify** - Check the on-chain status
+
+To verify a credential, open its public page (\`/credential/[id]\`, the page a share link points to), which checks the status on-chain.
 
 ## Share Credentials
 
@@ -81,8 +88,8 @@ Issuance is open by default: anyone can issue credentials to your vault unless y
 
 ### Block an Issuer
 
-1. Go to the **Issuer Access** section
-2. Enter the issuer you want to block
+1. Go to **Authorize** in the sidebar (the page is titled **Issuer access**)
+2. Enter the Stellar address (\`G...\`) of the issuer you want to block
 3. Click **Block Issuer**
 4. Sign the transaction
 
@@ -101,14 +108,15 @@ Create and manage API keys for programmatic access to the ACTA API.
 1. Navigate to **API Keys** section
 2. Choose network (Testnet or Mainnet)
 3. Enter a name for your API key (optional)
-4. Click **Create API Key**
+4. Click **Create API Key** and sign the request with your wallet
 5. **Save the key immediately** - it will not be shown again
 
-API keys have:
+Keys are minted by acta-backend and bound to the wallet that signed. API keys have:
 - **Standard role** - Access to public endpoints
-- **6-month expiration** - Keys expire after 6 months
+- **No expiration** - Self-service keys do not expire
 - **Network-specific** - Separate keys for testnet and mainnet
-- **One per wallet** - creating a new key replaces (revokes) your previous one; the dApp keeps the secret only for the current browser session
+- **Up to 5 active keys per wallet per network** - creating another key does not touch the ones you already have
+- **Stored in your browser** - the dApp keeps the key per wallet and network in local storage, so it survives closing the tab; **Forget key** removes it from this browser
 
 ### Use API Keys
 
@@ -122,13 +130,14 @@ See the [API Reference](doc:api-overview) for all available endpoints.
 
 ## Notifications
 
-The dApp includes in-app notifications (bell icon in the header and a dedicated **Notifications** page): you are notified about events on your wallet, such as receiving a new credential. You can mark notifications as read individually or all at once.
+The dApp includes in-app notifications: open **Notifications** in the sidebar (with an unread counter) to see events on your wallet, such as receiving a new credential. You can mark notifications as read individually or all at once.
 
 ## Settings
 
 The **Settings** section (also available as an overlay) includes:
 
-- **Account**: your wallet address, a stellar.expert link, and the **network switch** (testnet / mainnet)
+- **Account**: your wallet address, a stellar.expert link, the **network switch** (testnet / mainnet), a shortcut to your API keys, and your **vault contract** address on the current network
+- **Notifications**: your notification preferences
 - **Language**: English, Spanish, or French
 - **About**: version and links to the documentation, Discord, and GitHub
     `,

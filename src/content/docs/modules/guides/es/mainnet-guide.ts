@@ -53,7 +53,7 @@ El SDK infiere la red desde la URL. Si usas claves por variables de entorno, la 
 
 ## 2. Crea una API key de mainnet
 
-Las claves son **por red**: tu clave de testnet no funciona en mainnet. En la [ACTA dApp](https://dapp.acta.build), cambia la red a **Mainnet** en Settings y luego crea la clave en **API Keys**. Las mismas reglas que en testnet: una clave por wallet, se muestra una sola vez, expira a los 6 meses.
+Las claves son **por red**: tu clave de testnet no funciona en mainnet. En la [ACTA dApp](https://dapp.acta.build), cambia la red a **Mainnet** en Settings y luego crea la clave en **API Keys**. Las mismas reglas que en testnet: hasta 5 claves activas por wallet, se muestra una sola vez, sin expiración.
 
 ## 3. Fondea el emisor con USDC
 

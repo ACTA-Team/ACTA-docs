@@ -38,7 +38,7 @@ Liste les IDs de credentials détenus par un propriétaire.
 \`\`\`ts
 {
   owner: string;                   // Clé publique Stellar du propriétaire
-  contractId?: string;             // ID du contrat de coffre (optionnel, évite la résolution via la factory)
+  contractId?: string;             // Accepté pour compatibilité, ignoré par l'API
 }
 \`\`\`
 
@@ -69,7 +69,7 @@ Obtient un credential depuis le coffre.
 {
   owner: string;                   // Clé publique Stellar du propriétaire
   vcId: string;                    // Identifiant unique du credential
-  contractId?: string;             // ID du contrat de coffre (optionnel, évite la résolution via la factory)
+  contractId?: string;             // Accepté pour compatibilité, ignoré par l'API
 }
 \`\`\`
 
@@ -106,7 +106,7 @@ Vérifie le statut d'un credential dans le coffre.
 {
   owner: string;                   // Clé publique Stellar du propriétaire
   vcId: string;                    // Identifiant unique du credential
-  contractId?: string;             // ID du contrat de coffre (optionnel, évite la résolution via la factory)
+  contractId?: string;             // Accepté pour compatibilité, ignoré par l'API
 }
 \`\`\`
 
@@ -114,7 +114,7 @@ Vérifie le statut d'un credential dans le coffre.
 
 \`\`\`ts
 Promise<{
-  status: "valid" | "revoked";
+  status: "valid" | "revoked" | "invalid" | "unknown";
   since?: string;                  // Date ISO depuis laquelle il est dans cet état (optionnel)
 }>
 \`\`\`
@@ -131,7 +131,7 @@ const verification = await verifyVc({
   vcId: "credential-123"
 });
 
-console.log(\`Status: \${verification.status}\`); // "valid" ou "revoked"
+console.log(\`Status: \${verification.status}\`); // "valid", "revoked", "invalid" ou "unknown"
 if (verification.since) {
   console.log(\`Since: \${verification.since}\`);
 }
@@ -143,7 +143,8 @@ if (verification.since) {
 - Elles exigent en revanche une clé d'API valide ; \`listVcIds\` et \`getVc\` ne fonctionnent que pour le propriétaire lié à votre clé d'API (l'API applique la propriété), tandis que \`verifyVc\` fonctionne pour n'importe quel propriétaire
 - Les méthodes gèrent automatiquement les différents formats de réponse de l'API
 - \`getVc\` retourne \`null\` si le credential n'existe pas dans le coffre
-- Les hooks lisent toujours le **coffre canonique** du propriétaire (ils ne prennent pas de \`userSalt\`) ; pour lire un coffre non par défaut, passez son adresse résolue via \`contractId\`
-- \`verifyVc\` retourne toujours un résultat avec le statut actuel du credential (\`valid\`, \`revoked\` ou \`invalid\`)
+- Les hooks lisent toujours le **coffre canonique** du propriétaire. Ils ne prennent pas de \`userSalt\` et l'API ignore \`contractId\`, donc un coffre créé avec un salt non par défaut ne peut pas être lu via le SDK ; appelez directement \`POST /contracts/vault/get-vc\` (ou \`list-vc-ids\`, \`verify-vc\`) avec \`userSalt\`
+- \`verifyVc\` retourne le statut on-chain du credential : \`valid\`, \`revoked\` ou \`invalid\`, plus \`unknown\` quand le résultat du contrat ne peut pas être interprété. Le type TypeScript du SDK ne déclare aujourd'hui que \`"valid" | "revoked"\`, gérez donc les autres valeurs de manière défensive
+- Ces lectures passent par la pile de rate limit d'écriture de l'API : chaque appel compte aussi dans la limite d'écriture de la clé
     `,
 };

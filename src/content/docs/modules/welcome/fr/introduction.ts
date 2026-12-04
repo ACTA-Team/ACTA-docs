@@ -31,7 +31,7 @@ ACTA est une **infrastructure de Verifiable Credentials** pour la **blockchain S
 - Émettre et vérifier des **[W3C Verifiable Credentials 2.0](https://www.w3.org/TR/vc-data-model-2.0/)** on-chain
 - Stocker des credentials chiffrés dans des **coffres contrôlés par l'utilisateur**
 - Ajouter une **logique de vérification programmable** à votre application
-- Prendre en charge la **révocation**, les vérifications de statut et les transferts de credentials
+- Prendre en charge la **révocation**, les vérifications de statut et le déplacement d'un credential entre coffres du même propriétaire
 - Configurer l'**autorisation des émetteurs** par coffre
 - Lancer plus vite sans écrire des contrats de credentials à partir de zéro
 

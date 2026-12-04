@@ -45,11 +45,11 @@ Emite una credencial (la guarda en la bóveda y la marca como válida).
   signTransaction: Signer;         // Firma del XDR devuelto por el prepare en ACTA
   sourcePublicKey?: string;        // Cuenta G que firma (opcional; omitir cuando el relay firma vaults C)
   userSalt?: string;               // Salt de 32 bytes que selecciona una bóveda no predeterminada del propietario (opcional)
-  contractId?: string;             // ID de contrato (opcional, usa el configurado por defecto)
+  contractId?: string;             // Aceptado por compatibilidad; la API deriva la bóveda de owner + userSalt
 }
 \`\`\`
 
-El titular se expresa dentro de \`vcData\` como \`credentialSubject.id\` (un DID); no hay un campo \`holder\` / wallet aparte. El \`issuerDid\` debe ser un \`did:stellar\` registrado y resoluble; las direcciones de wallet sueltas y \`did:pkh\` ya no se aceptan. El SDK realiza el alta automática del \`did:stellar\` del emisor mediante \`getOrCreateIssuerIdentity\`, de modo que los integradores obtienen la configuración del DID de emisor sin costo adicional.
+El titular se expresa dentro de \`vcData\` como \`credentialSubject.id\` (un DID); no hay un campo \`holder\` / wallet aparte. El \`issuerDid\` debe ser un \`did:stellar\` registrado y resoluble; las direcciones de wallet sueltas y \`did:pkh\` ya no se aceptan. El SDK realiza el alta automática del \`did:stellar\` del emisor mediante \`getOrCreateIssuerIdentity\`, de modo que los integradores obtienen la configuración del DID de emisor sin costo adicional (en un servidor, primero dale al cliente un \`storage\` persistente; ver **Notas**).
 
 ### Tipo de firmante
 
@@ -108,7 +108,7 @@ Revoca una credencial. La llamada envía el \`owner\` a la API para apuntar a la
   date?: string;                   // Fecha ISO (opcional)
   sourcePublicKey?: string;        // Firmante G explícito (opcional / relay)
   userSalt?: string;               // Salt de 32 bytes que selecciona una bóveda no predeterminada del propietario (opcional)
-  contractId?: string;             // ID de contrato (opcional)
+  contractId?: string;             // Aceptado por compatibilidad; la API deriva la bóveda de owner + userSalt
 }
 \`\`\`
 
@@ -149,6 +149,7 @@ El hook maneja automáticamente la diferencia entre las respuestas de “prepare
 - El método \`issue\` almacena automáticamente la credencial en la bóveda y la marca como válida en una sola transacción
 - El titular es \`credentialSubject.id\` dentro de \`vcData\` (un DID); no hay un campo holder aparte
 - El \`issuerDid\` debe ser un \`did:stellar\` registrado y resoluble; el SDK lo da de alta automáticamente mediante \`getOrCreateIssuerIdentity\`
+- En el navegador la identidad dada de alta persiste en IndexedDB. En un servidor, el alta automática lanza \`EphemeralIssuerStorageError\` salvo que el cliente se haya creado con un \`storage\` persistente (o \`allowEphemeralStorage: true\` para tests); ver **ActaClient**
 - El método \`revoke\` envía el \`owner\` a la API y requiere que el \`owner\` firme la transacción
 - La fecha de revocación se establece automáticamente a la fecha actual si no se provee
     `,

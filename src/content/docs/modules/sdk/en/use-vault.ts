@@ -48,7 +48,7 @@ Creates (initializes) a vault for an owner.
   signTransaction: Signer;          // Function that signs prepare XDR payloads
   sourcePublicKey?: string;          // Explicit G signer; defaults to owner for G vaults when omitted (C vaults rely on relay per API rules)
   userSalt?: string;                 // 32-byte salt; default 32 zero bytes = one canonical vault per owner
-  contractId?: string;              // Contract ID (optional, uses the configured default)
+  contractId?: string;              // Accepted for compatibility; the API derives the vault from owner + userSalt
 }
 \`\`\`
 

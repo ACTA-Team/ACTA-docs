@@ -10,6 +10,7 @@ export const sponsoredVault: DocPage = {
     "HTTP API",
     "Prepare / submit",
     "Operational notes",
+    "Sponsored DID registration",
   ],
   content: `
 # Sponsored Vault
@@ -82,6 +83,51 @@ This write endpoint follows the standard two-step flow:
 1. **Prepare** - JSON with operation fields (no \`signedXdr\`) returns \`xdr\` + \`network\` passphrase.
 2. **Sign** - Stellar wallet signs the XDR so the sponsor's auth requirements are met.
 3. **Submit** - POST the same path with \`{ "signedXdr" }\` returns \`tx_id\`.
+
+## Sponsored DID registration
+
+### POST /contracts/did/register-sponsored
+
+Registers a \`did:stellar\` that a **sponsor** pays for and a different account controls. It calls \`register_sponsored(sponsor, did_id, initial_record)\` on the \`did-stellar-registry\`: only the sponsor signs, and \`record.controller\` owns the DID from version 1, so the payer never holds custody. Use it to onboard a holder or an issuer without making them fund an account first.
+
+**Testnet only.** It needs \`did-stellar-registry\` v0.3.0 or later. Mainnet still runs v0.2.0 and answers \`501 register_sponsored_unsupported\`. Feature-detect with \`GET /config\` → \`didRegisterSponsoredSupported\`.
+
+Any valid API key can call it. There is no wallet binding on \`sponsor\`: the sponsor signs the transaction itself, so no ACTA-held key pays.
+
+**Request Body (Prepare):**
+
+\`\`\`json
+{
+  "sponsor": "G...SPONSOR",
+  "did": "did:stellar:testnet:...",
+  "record": {
+    "controller": "G...SUBJECT",
+    "authentication": [{ "publicKeyMultibase": "z6Mk..." }],
+    "assertionMethod": [{ "publicKeyMultibase": "z6Mk..." }],
+    "services": [
+      {
+        "idSuffix": "profile",
+        "serviceType": "LinkedDomains",
+        "serviceEndpoint": "https://example.org"
+      }
+    ]
+  }
+}
+\`\`\`
+
+- **sponsor** (required): \`G...\` account that pays and signs
+- **did** (required): canonical \`did:stellar:{network}:{didId}\` for **this** host's network (otherwise \`400 did_network_mismatch\`)
+- **record.controller** (required): \`G...\` account that will own the DID. Must differ from \`sponsor\` (\`409 sponsor_is_controller\`)
+- **record.authentication** (required): 1 to 3 \`{ publicKeyMultibase }\` keys
+- **record.assertionMethod** (optional): 0 to 3 keys
+- **record.keyAgreement** (optional): 0 or 1 key
+- **record.services** (optional): 0 to 3 \`{ idSuffix, serviceType, serviceEndpoint }\` entries
+- **record.metadataUri**, **record.metadataHash** (optional)
+- **sourcePublicKey** (optional): transaction source; defaults to \`sponsor\`
+
+Submit with \`{ "signedXdr": "..." }\` as on every other write. Prepare returns \`{ xdr, network }\`; Submit returns \`{ tx_id }\`.
+
+> **Validate the controller off-chain.** The registry never proves that \`record.controller\` belongs to the subject. A wrong address produces a record nobody can fix, because \`update\`, \`transfer_controller\` and \`deactivate\` all need the controller's signature. The subject, not the sponsor, should generate the keys.
 
 ## Operational notes
 

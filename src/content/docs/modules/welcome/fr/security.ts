@@ -78,8 +78,9 @@ Si votre modèle de menace exige qu'ACTA ne voie jamais le contenu, chiffrez \`v
 
 ## Contrôle d'accès à l'API
 
-- Les API keys sont des hexadécimaux aléatoires de 64 caractères, stockées hachées, avec une **expiration de 6 mois** et des limites de débit par rôle (voir l'**[Aperçu de l'API](doc:api-overview)**).
-- **Liaison de propriété** : les endpoints qui exposent ou écrivent les données d'un titulaire (\`issue\`, \`batch-issue\`, \`list-vc-ids\`, \`get-vc\`, \`push\`) exigent que le \`owner\` de la requête corresponde au wallet de la clé. Les mutations de l'issuer-registry sont la seule surface exigeant encore le rôle admin.
+- Les API keys sont des hexadécimaux aléatoires de 64 caractères, stockées hachées, avec des limites de débit par rôle (voir l'**[Aperçu de l'API](doc:api-overview)**). Les clés en libre-service sont créées par acta-backend après une signature du wallet, liées à ce wallet, et **n'expirent pas** ; un wallet peut détenir jusqu'à 5 clés actives par réseau.
+- **Sessions de wallet** : se connecter avec un wallet (comme le fait la dApp) fournit un jeton de session envoyé comme \`Authorization: Bearer ...\`. Il dure **12 heures**, est lié au wallet signataire et est traité comme un credential de rôle standard.
+- **Liaison au wallet** : sur \`issue\` et \`batch-issue\`, l'\`issuer\` de la requête (et \`sourcePublicKey\`, s'il est envoyé) doit correspondre au wallet de la clé ; le \`owner\` est le destinataire et peut être n'importe quelle adresse. Sur \`list-vc-ids\`, \`get-vc\` et \`push\`, le \`owner\` doit correspondre au wallet de la clé. Les mutations de l'issuer-registry sont la seule surface exigeant encore le rôle admin.
 - Les écritures prennent en charge \`Idempotency-Key\` pour des réessais sûrs ; toutes les erreurs portent un \`request_id\` pour la traçabilité (voir **[Erreurs](doc:api-errors)**).
 
 ## Immuabilité des contrats

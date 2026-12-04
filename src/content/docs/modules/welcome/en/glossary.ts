@@ -41,7 +41,7 @@ The terms used across this documentation, in plain language.
 - **Factory (\`vc-vault-factory\`)**: the contract that deploys vaults (one factory per network) and quotes the issuance fee.
 - **\`userSalt\`**: an optional 32-byte value that lets one owner have more than one vault. Omitted, you get the canonical vault.
 - **Deny-by-exception**: ACTA's issuer model: anyone can issue into a vault unless the owner explicitly blocks them.
-- **Sponsored vault**: a vault deployed and paid for by a third party (the sponsor) on behalf of an owner. The HTTP route requires an admin API key; admin keys are provisioned by the ACTA team, not self-service (reach out via [Support](doc:support)).
+- **Sponsored vault**: a vault deployed and paid for by a third party (the sponsor) on behalf of an owner. The HTTP route accepts a standard API key with the \`sponsor\` scope, and the sponsor must be the key's own wallet.
 - **Soroban**: Stellar's smart-contract platform, where ACTA's contracts run.
 - **Contract ID**: a Soroban contract address, starting with \`C...\`.
 
@@ -51,7 +51,7 @@ The terms used across this documentation, in plain language.
 - **Prepare/submit**: ACTA's two-step write flow: the API prepares an unsigned XDR, your wallet signs it, and you submit the signed XDR back.
 - **\`signTransaction\` / Signer**: the callback your app provides so the user's wallet signs an XDR.
 - **Network passphrase**: a string identifying the Stellar network (testnet or mainnet) that must be used when signing.
-- **API key**: the credential for calling the ACTA API, sent in the \`X-ACTA-Key\` header. One per wallet per network, expires in 6 months.
+- **API key**: the credential for calling the ACTA API, sent in the \`X-ACTA-Key\` header. Up to 5 active keys per wallet per network; self-service keys do not expire. The dApp can also call the API with a wallet session token instead.
 - **Rate limit**: the per-key cap on requests per minute; exceeding it returns HTTP 429.
 - **Idempotency key**: an optional header that makes retrying a write safe: the same key replays the original response instead of executing twice.
 - **Trustline**: a Stellar account's opt-in to hold a token such as USDC. Mainnet issuers need a USDC trustline to pay the fee.

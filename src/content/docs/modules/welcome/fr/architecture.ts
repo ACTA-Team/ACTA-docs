@@ -9,6 +9,7 @@ export const architecture: DocPage = {
     "Vault Factory (vc-vault-factory)",
     "Contrat de coffre (vc-vault)",
     "Couche API",
+    "Backend produit (acta-backend)",
     "Stockage",
     "Modèle d'identité",
     "Adresses des contrats",
@@ -57,10 +58,20 @@ API RESTful fournissant :
 
 Tous les endpoints prennent en charge automatiquement mainnet et testnet via la configuration \`NETWORK_TYPE\`.
 
+### Backend produit (acta-backend)
+
+Depuis acta-api 1.2.0, tout ce qui sert les produits d'ACTA tourne dans un service séparé, **acta-backend** (\`sandbox-backend.acta.build\` pour le testnet, \`production-backend.acta.build\` pour le mainnet) :
+
+- **Connexion par wallet** : \`/auth/challenge\` et \`/auth/verify\` délivrent le jeton de session de wallet (12 heures) que l'API de credentials accepte comme credential de rôle standard
+- **Création d'API keys** : les clés en libre-service sont créées ici, après une signature du wallet, et liées à ce wallet
+- **Liens de partage**, **notifications** et **codes d'émission**
+
+L'API de credentials reste le seul service qui touche la chaîne ; les intégrateurs n'ont normalement besoin que d'elle.
+
 ### Stockage
 
-- **On-chain** : hashes des credentials et métadonnées de statut (smart contracts Soroban)
-- **Off-chain** : contenus de credentials chiffrés (coffres contrôlés par le propriétaire)
+- **On-chain** : le contenu du credential, chiffré en AES-256-GCM, stocké dans le contrat de coffre du propriétaire, avec son statut (valide / révoqué) et les métadonnées du coffre. Rien n'est stocké en clair on-chain
+- **Off-chain** : les API keys hachées et les copies scellées et temporaires des liens de partage (voir **[Sécurité et modèle de données](doc:security)**)
 
 ## Modèle d'identité
 
@@ -80,13 +91,13 @@ did:stellar:{network}:{address}
 **Mainnet**
 
 - **vc-vault-factory** : \`CCWNZ6UMUXCDOVP2TWOPVLI4KP4VY4YF7VKPN6XLYVHNFAT24NDB33CX\`
-- **did:stellar registry** : \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\`
+- **did:stellar registry** (v0.2.0) : \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\`
 - **Hash WASM du template vc-vault** : \`2bd0323a98acb8469606808368da6c79824f2dd8391494b94ddbeb3d22c1a957\`
 
 **Testnet**
 
 - **vc-vault-factory** : \`CDRFQRIP4FA3WMPWCSAM3XEY6EM6EGKRYZRSCSVZ5NHCF6AGEVR2XEPQ\`
-- **did:stellar registry** : \`CB7ATU7SF5QUKJMSULJDJVWJZVDXC23HTZX6NFUDTSFPVT6MA575NNZJ\`
+- **did:stellar registry** (v0.3.0) : \`CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK\`
 - **Hash WASM du template vc-vault** : \`2bd0323a98acb8469606808368da6c79824f2dd8391494b94ddbeb3d22c1a957\`
 
 > Le contrat \`vc-vault\` n'a **pas d'identifiant de contrat autonome** : c'est un template WASM instancié par propriétaire par la factory.

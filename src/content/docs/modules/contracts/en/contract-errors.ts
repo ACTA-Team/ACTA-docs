@@ -23,7 +23,7 @@ If something goes wrong inside a Soroban contract, Stellar surfaces **\`Error(Co
 
 - **Factory (vc-vault-factory)** - One per network. Deploys single-tenant \`vc-vault\` contracts deterministically from a vault template WASM, and provides the on-chain fee quote (\`quote_fee\`).
 - **Vault (vc-vault)** - One per owner, deployed by the factory. Holds that owner's credentials. Issuance is **open by default** (deny-by-exception): owners block/unblock issuers. The issuance fee is charged on-chain (USDC on mainnet, XLM on testnet), paid by the issuer. Vaults are **immutable** (the template is fixed at deploy).
-- **did:stellar registry** - A separate contract for issuer DID metadata; it has its own error codes.
+- **did:stellar registry** - A separate contract that stores did:stellar records; it has its own error codes.
 - **USDC token** - Issuance charges a fee, transferred by the USDC token contract. Its errors are about trustlines and balances, not vaults (see below).
 - **API-level errors** - Some failures (like a DID controller mismatch) are returned by the ACTA API, before a contract is ever reached.
 
@@ -55,13 +55,13 @@ These codes are **only** for \`vc-vault\`, under the **deny-by-exception** model
 |-------|----------------------------|
 | **#4** · VaultRevoked | The vault is revoked, so writes that need an active vault are blocked. **Try:** stop issuing into this vault; handle recovery off-chain. |
 | **#6** · VCNotFound | No credential with that \`vc_id\` in this vault (typo, wrong network, or wrong vault). **Try:** list the vault's \`vc_id\`s; recheck \`owner\` + \`vc_id\`. |
-| **#7** · VCAlreadyRevoked | You revoked a credential that is already revoked. **Try:** refresh state from chain; treat the VC as invalid. |
-| **#8** · VaultNotInitialized | There is no vault for this owner yet. **Try:** create the owner's vault (via the factory) before issuing. |
+| **#7** · VCAlreadyRevoked | Reserved. \`revoke\` on a credential that is already revoked actually returns **#6** (it only accepts credentials whose status is \`Valid\`). **Try:** refresh state from chain; treat the VC as invalid. |
+| **#8** · VaultNotInitialized | The vault has no vault admin. Factory-deployed vaults set it in the constructor, so in practice this means you are calling an address that is not a properly deployed vault. **Try:** derive the owner's vault address again, or create the vault via the factory. |
 | **#9** · NotInitialized | The contract has no admin/config. **Try:** confirm you are calling the right vault \`C...\` for this network. |
 | **#10** · InvalidVaultContract | A \`vault_contract\` parameter does not point at the vault being called. **Try:** pass the correct \`C...\` vault id; refresh the derived address and retry. |
 | **#12** · VCAlreadyExists | Issue used a \`vc_id\` that already exists in this vault. **Try:** pick a new \`vc_id\`, or treat the credential as already issued. |
 | **#13** · NoPendingAdmin | \`accept_contract_admin\` ran but no admin nomination is pending. **Try:** nominate the new admin first, then accept. |
-| **#15** · VaultFull | The vault reached its maximum number of active credentials. **Try:** revoke unused VCs or use a separate vault. |
+| **#15** · VaultFull | The vault's credential counter would overflow \`u32\` (over 4 billion entries). Effectively unreachable. **Try:** use a separate vault (different \`user_salt\`). |
 | **#16** · LimitTooLarge | A pagination \`limit\` exceeds the contract maximum. **Try:** request a smaller page size. |
 | **#17** · BatchTooLarge | A batch issuance exceeds \`MAX_BATCH_SIZE\`. **Try:** split into smaller batches. |
 | **#18** · BatchEmpty | Batch issuance was called with an empty list. **Try:** include at least one credential. |
@@ -108,13 +108,14 @@ Codes here belong **only** to the **did:stellar registry**, the contract that st
 | **#12** · ServiceTypeTooLong | A service \`type\` exceeds the max length. **Try:** shorten the type. |
 | **#13** · ServiceIdTooLong | A service \`id\` suffix exceeds the max length. **Try:** shorten the id suffix. |
 | **#14** · ServiceIdInvalidFormat | A service \`id\` suffix has an invalid format. **Try:** use a valid id suffix. |
-| **#15** · ServiceEndpointInvalid | A service endpoint is not a valid URI. **Try:** provide a valid endpoint URI. |
-| **#16** · MetadataUriInvalid | A metadata URI is invalid. **Try:** provide a valid URI. |
+| **#15** · ServiceEndpointInvalid | A service endpoint is not an \`https://\` URL or exceeds 255 characters. **Try:** use an \`https://\` URL of at most 255 characters. |
+| **#16** · MetadataUriInvalid | \`metadataUri\` is not an \`https://\` URL or exceeds 255 characters. **Try:** use an \`https://\` URL of at most 255 characters. |
 | **#17** · NoProposedAdmin | \`accept_admin\` ran with no admin nomination pending. **Try:** nominate first, then accept. |
 | **#18** · ServiceTypeEmpty | A service \`type\` is empty. **Try:** provide a non-empty type. |
 | **#19** · VersionOverflow | The record version counter overflowed. **Try:** this is effectively unreachable in practice; contact the maintainers. |
-| **#20** · MetadataInconsistent | The stored metadata is internally inconsistent. **Try:** re-submit a consistent record. |
+| **#20** · MetadataInconsistent | \`metadataHash\` was set without a \`metadataUri\`. **Try:** send both, or neither. |
 | **#21** · DuplicateServiceId | Two services share the same \`id\` suffix. **Try:** make every service id suffix unique. |
+| **#22** · SponsorIsController | \`register_sponsored\` was called with the controller as the sponsor (registry v0.3.0). **Try:** use plain \`register\` when the controller pays and signs. |
 
 ## API-level errors
 
@@ -136,6 +137,6 @@ Some failures never reach a contract: the ACTA API rejects them first and return
 
 ## For developers
 
-Authoritative enums live in **contracts-acta**: \`contracts/vc-vault/src/error.rs\`, \`contracts/vc-vault-factory/src/error.rs\`, and \`contracts/did-stellar-registry/src/errors.rs\`. The USDC fee error comes from the **Stellar Asset Contract** of the configured fee token (its codes are defined by Stellar, not by ACTA). The API maps recognised contract codes to stable string \`code\`s; confirm against the source for your deployed release.
+Authoritative enums live in **contracts-acta**: \`contracts/vc-vault/src/error.rs\`, \`contracts/vc-vault-factory/src/errors.rs\`, and \`contracts/did-stellar-registry/src/errors.rs\`. The USDC fee error comes from the **Stellar Asset Contract** of the configured fee token (its codes are defined by Stellar, not by ACTA). The API maps recognised contract codes to stable string \`code\`s; confirm against the source for your deployed release.
     `,
 };

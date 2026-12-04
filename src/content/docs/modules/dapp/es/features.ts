@@ -37,30 +37,37 @@ La credencial se:
 - Marca como válida on-chain
 - Hace disponible para verificación
 
+### Emisión patrocinada (códigos de emisión)
+
+Algunas plantillas requieren un **código de emisión** entregado por ACTA, que se valida contra acta-backend. Están pensadas para destinatarios que solo tienen una wallet, así que el emisor patrocina su incorporación: si hace falta, el dApp registra el did:stellar del destinatario y crea su bóveda (el emisor firma y paga) antes de emitir la credencial.
+
 ## Plantillas de Credenciales
 
 El formulario de emisión está basado en plantillas, así que nunca tienes que escribir JSON en crudo:
 
-- **Plantillas integradas**: esquemas listos para usar como certificados de curso, asistencia a eventos, membresías, credenciales de empleado, recibos de pago, verificación KYC, pases de acceso, insignias de habilidades, garantías, registros de escrow y de contribución
+- **Plantillas integradas**: esquemas listos para usar como certificados de curso, asistencia a eventos, membresías, credenciales de empleado, recibos de pago, verificación KYC, pases de acceso, insignias de habilidades, garantías, registros de escrow y de contribución, además de certificados de programas específicos (Impacta, TEC / FUNDATEC, Club Digital) que requieren código de emisión
 - **Plantillas personalizadas**: construye tu propia plantilla con los campos que necesites; las plantillas personalizadas se guardan localmente en tu navegador y siempre incluyen los campos base (DID del sujeto, fecha de emisión, expiración)
 
 ## Gestión de Bóveda
 
 Tu bóveda es tu almacenamiento personal de credenciales. Cada wallet tiene una bóveda aislada.
 
+### Bóveda Patrocinada
+
+En **Advanced**, dentro de la página de la bóveda, puedes crear una **bóveda patrocinada**: una bóveda para otra wallet, donde tu cuenta firma y paga la transacción on-chain y la otra wallet es la dueña. El dueño ya debe tener un did:stellar registrado, porque la bóveda queda ligada al DID de su dueño.
+
 ### Ver Credenciales
 
 1. Ve a la sección **Vault** o **Credentials**
 2. Ve todas las credenciales almacenadas en tu bóveda
 3. Usa búsqueda y filtros para encontrar credenciales específicas
-4. Haz clic en una credencial para ver detalles
 
 ### Acciones de Credenciales
 
-- **Ver Detalles** - Ver información completa de la credencial
 - **Compartir** - Crear un enlace compartible con divulgación selectiva de campos
 - **Revocar** - Revocar una credencial si es necesario
-- **Verificar** - Verificar el estado on-chain
+
+Para verificar una credencial, abre su página pública (\`/credential/[id]\`, la página a la que apunta un enlace de compartir), que comprueba el estado on-chain.
 
 ## Compartir Credenciales
 
@@ -81,8 +88,8 @@ La emisión está abierta por defecto: cualquiera puede emitir credenciales a tu
 
 ### Bloquear un Emisor
 
-1. Ve a la sección **Issuer Access**
-2. Ingresa el emisor que quieres bloquear
+1. Ve a **Authorize** en el sidebar (la página se titula **Issuer access**)
+2. Ingresa la dirección Stellar (\`G...\`) del emisor que quieres bloquear
 3. Haz clic en **Block Issuer**
 4. Firma la transacción
 
@@ -101,14 +108,15 @@ Crea y gestiona API keys para acceso programático a la API de ACTA.
 1. Navega a la sección **API Keys**
 2. Elige la red (Testnet o Mainnet)
 3. Ingresa un nombre para tu API key (opcional)
-4. Haz clic en **Create API Key**
+4. Haz clic en **Create API Key** y firma la solicitud con tu wallet
 5. **Guarda la key inmediatamente** - no se mostrará de nuevo
 
-Las API keys tienen:
+Las keys las crea acta-backend y quedan ligadas a la wallet que firmó. Las API keys tienen:
 - **Rol estándar** - Acceso a endpoints públicos
-- **Expiración de 6 meses** - Las keys expiran después de 6 meses
+- **Sin expiración** - Las keys de autoservicio no expiran
 - **Específicas de red** - Keys separadas para testnet y mainnet
-- **Una por wallet** - crear una nueva key reemplaza (revoca) la anterior; el dApp conserva el secreto solo durante la sesión actual del navegador
+- **Hasta 5 keys activas por wallet por red** - crear otra key no afecta las que ya tienes
+- **Guardadas en tu navegador** - el dApp conserva la key por wallet y red en el almacenamiento local, así que sobrevive al cerrar la pestaña; **Forget key** la quita de este navegador
 
 ### Usar API Keys
 
@@ -122,13 +130,14 @@ Consulta la [Referencia API](doc:api-overview) para todos los endpoints disponib
 
 ## Notificaciones
 
-El dApp incluye notificaciones dentro de la aplicación (ícono de campana en el header y una página dedicada de **Notifications**): se te notifica sobre eventos de tu wallet, como recibir una nueva credencial. Puedes marcar las notificaciones como leídas individualmente o todas a la vez.
+El dApp incluye notificaciones dentro de la aplicación: abre **Notifications** en el sidebar (con un contador de no leídas) para ver eventos de tu wallet, como recibir una nueva credencial. Puedes marcar las notificaciones como leídas individualmente o todas a la vez.
 
 ## Configuración
 
 La sección **Settings** (también disponible como overlay) incluye:
 
-- **Cuenta**: tu dirección de wallet, un enlace a stellar.expert y el **cambio de red** (testnet / mainnet)
+- **Cuenta**: tu dirección de wallet, un enlace a stellar.expert, el **cambio de red** (testnet / mainnet), un acceso a tus API keys y la dirección de tu **contrato de bóveda** en la red actual
+- **Notificaciones**: tus preferencias de notificación
 - **Idioma**: inglés, español o francés
 - **Acerca de**: versión y enlaces a la documentación, Discord y GitHub
     `,

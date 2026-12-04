@@ -29,7 +29,7 @@ RESTful API for ACTA credential management on Stellar blockchain. All endpoints 
 ACTA vaults are **single-tenant**: each owner has their own \`vc-vault\` contract. Vaults are deployed deterministically by a single **\`vc-vault-factory\`** per network. Because deployment is deterministic, the API and SDK derive an owner's vault address from \`(factory, owner, userSalt)\` without storing it - you only pass the \`owner\`.
 
 - **\`userSalt\`** (optional): 32-byte salt that distinguishes multiple vaults for the same owner. The default is **32 zero bytes**, which yields one canonical vault per owner. Pass a different \`userSalt\` only if you intentionally run more than one vault per owner.
-- **\`vaultContract\`** (optional, reads): the resolved vault contract id (\`C...\`). When omitted, the API resolves it from \`owner\` (and \`userSalt\`) via the factory. Use it to skip resolution if you already know the address.
+- **\`vaultContract\`** (optional, \`issue\`, \`batch-issue\` and \`set-vault-did\` only): the resolved vault contract id (\`C...\`). When omitted, the API resolves it from \`owner\` (and \`userSalt\`) via the factory. Read endpoints do not accept it: they always derive the vault from \`owner\` and \`userSalt\`.
 
 Most endpoints take \`owner\` (and optionally \`userSalt\`). There is no per-request \`contractId\` override of the vault: the factory owns deployment and address derivation.
 
@@ -47,6 +47,8 @@ https://sandbox-api.acta.build
 https://production-api.acta.build
 \`\`\`
 
+Both hosts also accept the optional path prefixes \`/api/{mainnet|testnet}\` and \`/v1\` (for example \`https://sandbox-api.acta.build/api/testnet/contracts/...\`) and strip them before routing, so older integrations keep working. New code should call the paths without a prefix.
+
 ## Authentication
 
 **Contract routes** (\`/contracts/*\` - vault read/write, sponsored vault, VC operations, contract version, etc.) require a valid API key on every request. Send it in the request header:
@@ -56,6 +58,8 @@ X-ACTA-Key: your_api_key_here
 \`\`\`
 
 \`X-ACTA-Key\` is the canonical header; \`x-api-key\` and \`Authorization: Bearer <key>\` are also accepted. API keys are 64-character hex strings (no prefix).
+
+**Wallet sessions:** the dApp signs in with a wallet signature and sends the resulting session token (prefix \`acs1.\`) as \`Authorization: Bearer <token>\` instead of an API key. A session is treated as a **standard**, unscoped key bound to that wallet, is valid for one network only and expires after 12 hours. Integrations should keep using API keys.
 
 **Public routes** need no API key: \`GET /health\` and \`GET /config\`. Everything else requires a key.
 
@@ -69,7 +73,7 @@ Issuance is authorized on-chain regardless: \`issue\` calls \`issuer_addr.requir
 
 **Sponsor enforcement:** \`POST /contracts/sponsored-vault/create\` is open to standard keys, but the \`sponsor\` (and \`sourcePublicKey\`, when sent) must match the \`wallet_address\` bound to your API key, so you can only pay for a deployment with your own account. The \`owner\` is deliberately unrestricted: sponsoring somebody else's vault is what the endpoint is for.
 
-**Admin role:** the issuer-registry mutations (\`POST\`, \`PATCH\` and \`DELETE\` under \`/contracts/issuer-registry/\`) require a key with the **admin** role. Every other endpoint documented here accepts a standard key.
+**Admin role:** the issuer-registry mutations (\`POST\`, \`PATCH\` and \`DELETE\` under \`/contracts/issuer-registry/\`) require a key with the **admin** role. Every other endpoint documented here accepts a standard key. See [Issuer Registry](doc:api-contract-info): the \`vc-issuer-registry\` contract is not deployed on either public network today.
 
 ### Getting an API Key
 
@@ -162,12 +166,14 @@ Returns public network configuration. **No API key required** and no rate limit:
 
 \`\`\`json
 {
-  "rpcUrl": "https://soroban-testnet.stellar.org:443",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "networkType": "testnet",
   "factoryContractId": "C...",
   "vaultWasmHash": "2bd0323a...",
   "didStellarRegistryId": "C...",
+  "didStellarRegistryVersion": "0.3.0",
+  "didRegisterSponsoredSupported": true,
   "actaContractId": "C..."
 }
 \`\`\`
@@ -176,6 +182,8 @@ Returns public network configuration. **No API key required** and no rate limit:
 - **networkType**: \`testnet\` or \`mainnet\`.
 - **vaultWasmHash**: the \`vc-vault\` template WASM hash deployed by the factory.
 - **didStellarRegistryId**: the \`did:stellar\` registry contract id used to resolve issuer DIDs.
+- **didStellarRegistryVersion**: version of that registry contract (testnet \`0.3.0\`, mainnet \`0.2.0\` today).
+- **didRegisterSponsoredSupported**: \`true\` when \`POST /contracts/did/register-sponsored\` is available on this network (testnet only today).
 - **actaContractId**: back-compat alias of \`factoryContractId\`.
 
 ## Error Handling
@@ -202,12 +210,15 @@ Authenticated endpoints are rate limited **per API key** over a sliding 60-secon
 | standard | 60 | 20 |
 | early | 300 | 100 |
 | admin | 200 | 50 |
+| custom | 60 | 20 |
 
 - Response headers: \`X-RateLimit-Limit\` / \`X-RateLimit-Remaining\` (reads), \`X-WriteRateLimit-*\` (writes), and \`Retry-After\` on \`429\` (\`rate_limit_exceeded\` / \`write_rate_limit_exceeded\`)
+- The \`POST\` reads (\`list-vc-ids\`, \`get-vc\`, \`verify-vc\`) use the write stack, so each call counts against **both** the read and the write bucket.
+- \`custom\` keys start at the standard limits; ACTA can raise them per key.
 
 ## Idempotency
 
-Contract write routes accept an optional \`Idempotency-Key\` header (up to 200 chars). The first response for a given key is cached for 24 hours and replayed on retries with the header \`Idempotency-Replayed: true\` - useful for safely retrying submits.
+Contract write routes accept an optional \`Idempotency-Key\` header (up to 200 chars; a longer value returns \`400 bad_request\`). The first response for a given key is cached for 24 hours and replayed on retries with the header \`Idempotency-Replayed: true\`, which is useful for safely retrying submits. Keys are scoped to your API key. \`5xx\` responses are never cached, so a failed submit can be retried with the same key. Idempotency needs the API's Redis backend; on an instance without Redis the header is accepted but ignored.
 
 ## Try it in Swagger
 

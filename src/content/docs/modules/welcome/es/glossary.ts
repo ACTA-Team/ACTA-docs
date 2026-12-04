@@ -41,7 +41,7 @@ Los términos usados en toda esta documentación, en lenguaje sencillo.
 - **Factory (\`vc-vault-factory\`)**: el contrato que despliega bóvedas (un factory por red) y cotiza la comisión de emisión.
 - **\`userSalt\`**: un valor opcional de 32 bytes que permite a un propietario tener más de una bóveda. Si se omite, obtienes la bóveda canónica.
 - **Deny-by-exception**: el modelo de emisores de ACTA: cualquiera puede emitir hacia una bóveda salvo que el propietario lo bloquee explícitamente.
-- **Bóveda patrocinada (sponsored vault)**: una bóveda desplegada y pagada por un tercero (el sponsor) en nombre de un propietario. La ruta HTTP requiere una API key de admin; las claves de admin las provisiona el equipo de ACTA, no son autoservicio (escríbenos vía [Soporte](doc:support)).
+- **Bóveda patrocinada (sponsored vault)**: una bóveda desplegada y pagada por un tercero (el sponsor) en nombre de un propietario. La ruta HTTP acepta una API key estándar con el scope \`sponsor\`, y el sponsor debe ser la propia wallet de la key.
 - **Soroban**: la plataforma de contratos inteligentes de Stellar, donde corren los contratos de ACTA.
 - **Contract ID**: la dirección de un contrato Soroban, que empieza con \`C...\`.
 
@@ -51,7 +51,7 @@ Los términos usados en toda esta documentación, en lenguaje sencillo.
 - **Prepare/submit**: el flujo de escritura en dos pasos de ACTA: la API prepara un XDR sin firmar, tu wallet lo firma y tú reenvías el XDR firmado.
 - **\`signTransaction\` / Signer**: el callback que tu app provee para que la wallet del usuario firme un XDR.
 - **Network passphrase**: un string que identifica la red de Stellar (testnet o mainnet) y que debe usarse al firmar.
-- **API key**: la credencial para llamar a la API de ACTA, enviada en el header \`X-ACTA-Key\`. Una por wallet por red, expira a los 6 meses.
+- **API key**: la credencial para llamar a la API de ACTA, enviada en el header \`X-ACTA-Key\`. Hasta 5 keys activas por wallet por red; las keys de autoservicio no expiran. El dApp también puede llamar a la API con un token de sesión de wallet.
 - **Rate limit**: el tope por clave de requests por minuto; excederlo devuelve HTTP 429.
 - **Idempotency key**: un header opcional que hace seguro reintentar una escritura: la misma clave repite la respuesta original en lugar de ejecutar dos veces.
 - **Trustline**: el opt-in de una cuenta Stellar para poder tener un token como USDC. Los emisores de mainnet necesitan una trustline de USDC para pagar la comisión.

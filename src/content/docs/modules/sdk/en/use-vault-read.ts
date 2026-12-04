@@ -38,7 +38,7 @@ Lists credential IDs owned by an owner.
 \`\`\`ts
 {
   owner: string;                   // Stellar public key of the owner
-  contractId?: string;             // Vault contract ID (optional, skips factory resolution)
+  contractId?: string;             // Accepted for compatibility, ignored by the API
 }
 \`\`\`
 
@@ -69,7 +69,7 @@ Gets a credential from the vault.
 {
   owner: string;                   // Stellar public key of the owner
   vcId: string;                    // Unique credential identifier
-  contractId?: string;             // Vault contract ID (optional, skips factory resolution)
+  contractId?: string;             // Accepted for compatibility, ignored by the API
 }
 \`\`\`
 
@@ -106,7 +106,7 @@ Verifies the status of a credential in the vault.
 {
   owner: string;                   // Stellar public key of the owner
   vcId: string;                    // Unique credential identifier
-  contractId?: string;             // Vault contract ID (optional, skips factory resolution)
+  contractId?: string;             // Accepted for compatibility, ignored by the API
 }
 \`\`\`
 
@@ -114,7 +114,7 @@ Verifies the status of a credential in the vault.
 
 \`\`\`ts
 Promise<{
-  status: "valid" | "revoked";
+  status: "valid" | "revoked" | "invalid" | "unknown";
   since?: string;                  // ISO date since when it's been in that state (optional)
 }>
 \`\`\`
@@ -131,7 +131,7 @@ const verification = await verifyVc({
   vcId: "credential-123"
 });
 
-console.log(\`Status: \${verification.status}\`); // "valid" or "revoked"
+console.log(\`Status: \${verification.status}\`); // "valid", "revoked", "invalid" or "unknown"
 if (verification.since) {
   console.log(\`Since: \${verification.since}\`);
 }
@@ -143,7 +143,8 @@ if (verification.since) {
 - They do require a valid API key; \`listVcIds\` and \`getVc\` only work for the owner bound to your API key (the API enforces ownership), while \`verifyVc\` works for any owner
 - Methods automatically handle different API response formats
 - \`getVc\` returns \`null\` if the credential does not exist in the vault
-- The hooks always read the owner's **canonical vault** (they do not take \`userSalt\`); to read a non-default vault, pass its resolved address via \`contractId\`
-- \`verifyVc\` always returns a result with the current status of the credential (\`valid\`, \`revoked\`, or \`invalid\`)
+- The hooks always read the owner's **canonical vault**. They do not take \`userSalt\`, and the API ignores \`contractId\`, so a vault created with a non-default salt cannot be read through the SDK; call \`POST /contracts/vault/get-vc\` (or \`list-vc-ids\`, \`verify-vc\`) directly with \`userSalt\`
+- \`verifyVc\` returns the credential's on-chain status: \`valid\`, \`revoked\` or \`invalid\`, plus \`unknown\` when the contract result cannot be parsed. The SDK's TypeScript type currently declares only \`"valid" | "revoked"\`, so handle the other values defensively
+- These reads go through the API's write rate-limit stack: each call also counts against the key's write limit
     `,
 };

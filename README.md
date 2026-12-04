@@ -8,7 +8,7 @@ the SDK to the Soroban contracts and the dApp.
 - Live: https://docs.acta.build
 - dApp: https://dapp.acta.build
 - DID resolver: https://did.acta.build
-- API: `https://api.{testnet,mainnet}.acta.build`
+- API: `https://sandbox-api.acta.build` (testnet) and `https://production-api.acta.build` (mainnet)
 
 ## About ACTA
 
@@ -24,13 +24,13 @@ ACTA issues W3C-style verifiable credentials anchored on Stellar and Soroban:
 
 ## What this site documents
 
-Bilingual (English / Spanish) content for:
+Content in English, Spanish and French for:
 
 - **Welcome**: introduction, architecture, getting started.
 - **API Reference**: vault, credential, contract-info, sponsored-vault, and
   health endpoints (prepare/submit XDR).
 - **SDK** (`@acta-team/credentials`): `useVault`, `useCredential`,
-  `useVaultRead`, sponsored vault.
+  `useVaultRead`, `useSponsoredDid`, `ActaClient`, sponsored vault.
 - **Contracts**: `vc-vault-factory`, single-tenant `vc-vault`,
   `did-stellar-registry`, and contract errors.
 - **dApp**: features and usage of the web app.
@@ -67,8 +67,8 @@ The site runs at `http://localhost:3000/`.
 ## Content structure
 
 - `src/content/docs/modules/<module>/<lang>/<page>.ts` - one `DocPage` per page
-  (`slug`, `title`, `section`, `tocItems`, `content`). `<lang>` is `en` or `es`.
-- `src/content/docs/navigation/{en,es}.ts` - sidebar navigation per language.
+  (`slug`, `title`, `section`, `tocItems`, `content`). `<lang>` is `en`, `es` or `fr`.
+- `src/content/docs/navigation/{en,es,fr}.ts` - sidebar navigation per language.
 - `src/content/docs/locales/` - UI strings.
 - `packages/docs-mcp/` - the MCP server and the generated `docs-data.json`.
 
@@ -79,8 +79,8 @@ MCP data stay in sync.
 
 Dual-licensed, split by what the thing is:
 
-| What                                                               | License                                           |
-| ------------------------------------------------------------------ | ------------------------------------------------- |
-| Software — the Next.js app, `@acta-team/docs-mcp`, scripts, config | [MIT](./LICENSE)                                  |
-| Documentation content — the prose, guides and reference pages      | [CC BY 4.0](./LICENSE-DOCS)                       |
-| ACTA name, logo and brand assets under `public/`                   | Neither. Trademarks of ACTA, all rights reserved. |
+| What                                                              | License                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------- |
+| Software: the Next.js app, `@acta-team/docs-mcp`, scripts, config | [MIT](./LICENSE)                                  |
+| Documentation content: the prose, guides and reference pages      | [CC BY 4.0](./LICENSE-DOCS)                       |
+| ACTA name, logo and brand assets under `public/`                  | Neither. Trademarks of ACTA, all rights reserved. |

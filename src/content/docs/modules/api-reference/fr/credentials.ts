@@ -16,7 +16,7 @@ export const credentials: DocPage = {
   content: `
 # Opérations de Credentials
 
-Endpoints pour émettre et révoquer des verifiable credentials. Tous prennent en charge le flux prepare/submit et **tous exigent une API key** (\`X-ACTA-Key\`). **Émettre un credential** (\`POST /contracts/vc/issue\`) et **Émission par lot** (\`POST /contracts/vc/batch-issue\`) exigent en plus que \`owner\` corresponde au wallet lié à votre API key (les clés de rôle admin sont exemptées).
+Endpoints pour émettre et révoquer des verifiable credentials. Tous prennent en charge le flux prepare/submit et **tous exigent une API key** (\`X-ACTA-Key\`). **Émettre un credential** (\`POST /contracts/vc/issue\`) et **Émission par lot** (\`POST /contracts/vc/batch-issue\`) exigent en plus que \`issuer\` (et \`sourcePublicKey\`, s'il est envoyé) corresponde au wallet lié à votre API key (les clés de rôle admin sont exemptées). Le \`owner\` est le destinataire et peut être n'importe quelle adresse.
 
 ## Émettre un credential
 
@@ -186,7 +186,7 @@ Le \`issuerDid\` doit être un **\`did:stellar\`** enregistré et résoluble. Le
 \`\`\`json
 {
   "error": "issuerDid_controller_mismatch",
-  "message": "The issuer DID controller does not match the signing issuer"
+  "message": "issuer did controller does not match"
 }
 \`\`\`
 
@@ -198,22 +198,22 @@ L'émission prélève des **frais on-chain** calculés par le coffre via le \`qu
 
 ### Émettre un credential
 
-- **owner** (requis) : adresse du propriétaire du coffre (G...)
+- **owner** (requis) : adresse du propriétaire du coffre destinataire (G...). N'importe quelle adresse : elle n'est pas liée à votre API key
 - **vcId** (requis) : identifiant du credential (max 64 caractères)
-- **vcData** (requis) : charge utile du credential (chaîne JSON, max 10 000 caractères). Doit inclure \`@context\` avec au moins \`"https://www.w3.org/ns/credentials/v2"\`, et \`credentialSubject.id\` (le DID du titulaire). L'API chiffre \`vcData\` (AES-256-GCM) avant son stockage on-chain
-- **issuer** (requis) : adresse de l'émetteur (G...)
+- **vcData** (requis) : charge utile du credential (chaîne JSON, max 10 000 caractères). L'API vérifie seulement qu'il s'agit d'une chaîne non vide ; il est recommandé d'inclure \`@context\` avec au moins \`"https://www.w3.org/ns/credentials/v2"\`, et \`credentialSubject.id\` (le DID du titulaire). L'API chiffre \`vcData\` (AES-256-GCM) avant son stockage on-chain
+- **issuer** (requis) : adresse de l'émetteur (G...). Doit être le wallet lié à votre API key
 - **issuerDid** (requis) : \`did:stellar\` enregistré et résoluble dont le contrôleur on-chain est égal à \`issuer\`
 - **userSalt** (optionnel) : sel de 32 octets sélectionnant le coffre du propriétaire ; 32 octets à zéro par défaut
-- **sourcePublicKey** (requis) : source de la transaction qui signera (doit être l'émetteur)
+- **sourcePublicKey** (optionnel) : source de la transaction qui signera. Par défaut \`issuer\` (ou le relayer lorsque \`owner\` est un contrat \`C...\`) ; s'il est envoyé, il doit correspondre au wallet lié à votre API key
 
 ### Émission par lot
 
 - **owner** (requis) : adresse du propriétaire du coffre (G...)
-- **issuer** (requis) : adresse de l'émetteur (G...)
+- **issuer** (requis) : adresse de l'émetteur (G...). Doit être le wallet lié à votre API key
 - **issuerDid** (requis) : \`did:stellar\` enregistré et résoluble dont le contrôleur on-chain est égal à \`issuer\`
 - **vcs** (requis) : tableau de \`{ vcId, vcData }\`. Chaque \`vcData\` porte son propre DID de titulaire \`credentialSubject.id\`
 - **userSalt** (optionnel) : sel de 32 octets sélectionnant le coffre du propriétaire
-- **sourcePublicKey** (requis) : source de la transaction qui signera (doit être l'émetteur)
+- **sourcePublicKey** (optionnel) : source de la transaction qui signera. Par défaut \`issuer\` (ou le relayer lorsque \`owner\` est un contrat \`C...\`) ; s'il est envoyé, il doit correspondre au wallet lié à votre API key
 
 ### Révoquer un credential
 
@@ -221,7 +221,7 @@ L'émission prélève des **frais on-chain** calculés par le coffre via le \`qu
 - **vcId** (requis) : identifiant du credential
 - **date** (optionnel) : timestamp ISO-8601 (par défaut : maintenant)
 - **userSalt** (optionnel) : sel de 32 octets sélectionnant le coffre du propriétaire
-- **sourcePublicKey** (requis) : source de la transaction qui signera (doit être le propriétaire du VC ou l'admin du contrat)
+- **sourcePublicKey** (optionnel) : source de la transaction qui signera. Par défaut \`owner\`
 
 ## Flux Prepare/Submit
 

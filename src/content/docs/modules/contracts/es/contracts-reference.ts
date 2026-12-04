@@ -28,7 +28,7 @@ La interfaz pública de los contratos Soroban de ACTA, para equipos que integran
 |----------|---------|------|
 | \`vc-vault\` | 0.4.0 | Bóveda de credenciales single-tenant, una por propietario, instanciada por el factory a partir de un WASM de plantilla |
 | \`vc-vault-factory\` | 0.1.0 | Uno por red; despliega bóvedas de forma determinista y cotiza la comisión de emisión |
-| \`did-stellar-registry\` | 0.2.0 | Registros de DID de emisores (ver [Registro y Resolver](doc:did-registry)) |
+| \`did-stellar-registry\` | 0.3.0 (testnet) / 0.2.0 (mainnet) | Registros de DID de emisores (ver [Registro y Resolver](doc:did-registry)); 0.3.0 agrega \`register_sponsored\` |
 
 ## vc-vault
 
@@ -54,7 +54,7 @@ Cada bóveda la construye el factory con \`(vault_owner, contract_admin, did_uri
 | \`set_vault_admin(new_admin)\` | Admin de la bóveda | |
 | \`deny_issuer(issuer_addr)\` | Admin de la bóveda | No-op si ya está denegado; lista limitada a 1,000 |
 | \`allow_issuer(issuer_addr)\` | Admin de la bóveda | No-op si no está en la lista |
-| \`revoke_vault()\` | Admin de la bóveda | **Irreversible**; bloquea todas las escrituras |
+| \`revoke_vault()\` | Admin de la bóveda | **Irreversible**; bloquea la emisión, \`push\`/\`receive_push\`, \`set_vault_admin\`, \`set_vault_did\` y los cambios a la lista de emisores. El owner todavía puede \`revoke\` credenciales existentes |
 | \`issue(vc_id, vc_data, vault_contract, issuer_addr, issuer_did) -> String\` | Emisor | Cobra al emisor la comisión cotizada por el factory; un \`vc_id\` duplicado falla |
 | \`batch_issue(issuer_addr, vault_contract, issuer_did, vcs) -> Vec<String>\` | Emisor | \`vcs\` = lista de \`(vc_id, vc_data)\`, de 1 a 5 entradas; una sola transferencia de comisión de unidad x n |
 | \`revoke(vc_id, date)\` | Propietario de la bóveda | La credencial debe ser válida; el estado pasa a \`Revoked(date)\` |
@@ -98,7 +98,8 @@ Se construye una vez por red con \`VaultInitMeta { vault_hash, contract_admin }\
 | \`quote_fee(issuer) -> FeeQuote\` | Ninguna | \`{ enabled, amount, token, dest }\`; la comisión custom por emisor (con expiración opcional) gana sobre la comisión estándar |
 | \`set_fee_config(token, dest, standard)\` | Admin | |
 | \`set_fee_enabled(enabled)\` | Admin | Habilitarla requiere token + dest + standard configurados |
-| \`set_fee_standard(amount)\` / \`set_min_fee(amount)\` | Admin | Los montos se validan como no negativos, por encima de la comisión mínima y como máximo 10^18 |
+| \`set_fee_standard(amount)\` | Admin | Se valida no negativo, al menos la comisión mínima configurada y como máximo 10^18 |
+| \`set_min_fee(amount)\` | Admin | Se valida no negativo y como máximo 10^18 |
 | \`set_fee_custom(issuer, amount, expires_at?)\` / \`remove_fee_custom(issuer)\` | Admin | La expiración debe estar en el futuro |
 | \`nominate_admin\` / \`accept_admin\` / \`get_admin\` | Admin / nominado / ninguna | Traspaso en dos pasos |
 
@@ -135,7 +136,7 @@ El contrato \`vc-vault\` no tiene un contract ID independiente en ninguna de las
 ## Inmutabilidad y almacenamiento
 
 - **Sin entrypoints de upgrade**: ni la bóveda (desde 0.4.0) ni el factory pueden cambiar su código.
-- Los datos de credenciales y los índices de la bóveda viven en almacenamiento Soroban **persistente**; el almacenamiento de instancia guarda el estado de admin. Los TTL se extienden tanto en lecturas como en escrituras (umbral ~30 días, extensión ~180 días con ledgers de 5 segundos).
+- Los datos de credenciales, los índices y los metadatos de la bóveda (owner, admin de la bóveda, DID, dirección del factory, flag de revocada) viven en almacenamiento Soroban **persistente**; el almacenamiento de **instancia** guarda solo el contract admin y una nominación de admin pendiente. Los TTL se extienden tanto en lecturas como en escrituras (umbral ~30 días, extensión ~180 días con ledgers de 5 segundos).
 - Los contratos se compilan para el target \`wasm32v1-none\` y se optimizan con la Stellar CLI.
     `,
 };

@@ -61,10 +61,10 @@ Una clave puede acotarse a un subconjunto de lo que su rol permite:
 | Scope | Permite |
 | --- | --- |
 | \`credentials:issue\` | Emitir credenciales, individuales y por lote |
-| \`credentials:read\` | Leer la lista de credenciales de un vault y su contenido |
+| \`credentials:read\` | Leer la lista de credenciales de un vault, su contenido y el conteo de credenciales |
 | \`credentials:revoke\` | Revocar una credencial |
 | \`vault:write\` | Crear un vault y empujar credenciales a él |
-| \`vault:admin\` | Cambiar la propiedad, el DID y los permisos de emisor del vault |
+| \`vault:admin\` | Cambiar la propiedad, el DID y los permisos de emisor del vault, y revocar el vault |
 | \`sponsor\` | Pagar el despliegue del vault de otra persona |
 
 Se eligen al crear la clave. El caso habitual es una integración que emite pero

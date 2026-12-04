@@ -37,30 +37,37 @@ Le credential est automatiquement :
 - Marqué comme valide sur la chaîne
 - Disponible pour vérification
 
+### Émission sponsorisée (codes d'émission)
+
+Certains modèles exigent un **code d'émission** fourni par ACTA, vérifié auprès d'acta-backend. Ils visent des destinataires qui n'ont qu'un wallet : l'émetteur sponsorise leur intégration. Si nécessaire, la dApp enregistre le did:stellar du destinataire et crée son coffre (l'émetteur signe et paie) avant d'émettre le credential.
+
 ## Modèles de credentials
 
 Le formulaire d'émission est piloté par des modèles, vous n'avez donc jamais à écrire du JSON brut :
 
-- **Modèles intégrés** : schémas prêts à l'emploi comme les certificats de cours, la participation à des événements, les adhésions, les badges d'employés, les reçus de paiement, la vérification KYC, les passes d'accès, les badges de compétences, les garanties, les enregistrements d'escrow et de contribution
+- **Modèles intégrés** : schémas prêts à l'emploi comme les certificats de cours, la participation à des événements, les adhésions, les badges d'employés, les reçus de paiement, la vérification KYC, les passes d'accès, les badges de compétences, les garanties, les enregistrements d'escrow et de contribution, ainsi que des certificats de programmes spécifiques (Impacta, TEC / FUNDATEC, Club Digital) qui exigent un code d'émission
 - **Modèles personnalisés** : construisez votre propre modèle avec les champs dont vous avez besoin ; les modèles personnalisés sont sauvegardés localement dans votre navigateur et incluent toujours les champs de base (DID du sujet, date d'émission, expiration)
 
 ## Gestion du coffre
 
 Votre coffre est votre stockage personnel de credentials. Chaque wallet dispose d'un coffre isolé.
 
+### Coffre sponsorisé
+
+Sous **Advanced**, sur la page du coffre, vous pouvez créer un **coffre sponsorisé** : un coffre pour un autre wallet, dont votre compte signe et paie la transaction sur la chaîne, et dont l'autre wallet est propriétaire. Le propriétaire doit déjà avoir un did:stellar enregistré, car le coffre est lié au DID de son propriétaire.
+
 ### Voir les credentials
 
 1. Allez dans la section **Vault** ou **Credentials**
 2. Consultez tous les credentials stockés dans votre coffre
 3. Utilisez la recherche et les filtres pour trouver des credentials spécifiques
-4. Cliquez sur un credential pour voir les détails
 
 ### Actions sur les credentials
 
-- **Voir les détails** - Consultez les informations complètes du credential
 - **Partager** - Créez un lien partageable avec divulgation sélective de champs
 - **Révoquer** - Révoquez un credential si nécessaire
-- **Vérifier** - Contrôlez le statut sur la chaîne
+
+Pour vérifier un credential, ouvrez sa page publique (\`/credential/[id]\`, la page vers laquelle pointe un lien de partage), qui contrôle le statut sur la chaîne.
 
 ## Partager des credentials
 
@@ -81,8 +88,8 @@ L'émission est ouverte par défaut : n'importe qui peut émettre des credential
 
 ### Bloquer un émetteur
 
-1. Allez dans la section **Issuer Access**
-2. Saisissez l'émetteur que vous voulez bloquer
+1. Allez dans **Authorize** dans la barre latérale (la page s'intitule **Issuer access**)
+2. Saisissez l'adresse Stellar (\`G...\`) de l'émetteur que vous voulez bloquer
 3. Cliquez sur **Block Issuer**
 4. Signez la transaction
 
@@ -101,14 +108,15 @@ Créez et gérez des API keys pour l'accès programmatique à l'API ACTA.
 1. Accédez à la section **API Keys**
 2. Choisissez le réseau (Testnet ou Mainnet)
 3. Saisissez un nom pour votre API key (optionnel)
-4. Cliquez sur **Create API Key**
+4. Cliquez sur **Create API Key** et signez la demande avec votre wallet
 5. **Sauvegardez la clé immédiatement** - elle ne sera plus affichée
 
-Les API keys ont :
+Les clés sont créées par acta-backend et liées au wallet qui a signé. Les API keys ont :
 - **Rôle standard** - Accès aux endpoints publics
-- **Expiration de 6 mois** - Les clés expirent après 6 mois
+- **Pas d'expiration** - Les clés en libre-service n'expirent pas
 - **Spécifiques au réseau** - Clés distinctes pour testnet et mainnet
-- **Une par wallet** - créer une nouvelle clé remplace (révoque) la précédente ; la dApp ne conserve le secret que pour la session de navigateur actuelle
+- **Jusqu'à 5 clés actives par wallet et par réseau** - en créer une autre ne touche pas celles que vous avez déjà
+- **Stockées dans votre navigateur** - la dApp conserve la clé par wallet et par réseau dans le stockage local, elle survit donc à la fermeture de l'onglet ; **Forget key** la retire de ce navigateur
 
 ### Utiliser les API keys
 
@@ -122,13 +130,14 @@ Consultez l'[Aperçu de l'API](doc:api-overview) pour tous les endpoints disponi
 
 ## Notifications
 
-La dApp inclut des notifications dans l'application (icône de cloche dans l'en-tête et page **Notifications** dédiée) : vous êtes notifié des événements sur votre wallet, comme la réception d'un nouveau credential. Vous pouvez marquer les notifications comme lues individuellement ou toutes à la fois.
+La dApp inclut des notifications dans l'application : ouvrez **Notifications** dans la barre latérale (avec un compteur de non lues) pour voir les événements sur votre wallet, comme la réception d'un nouveau credential. Vous pouvez marquer les notifications comme lues individuellement ou toutes à la fois.
 
 ## Paramètres
 
 La section **Paramètres** (également disponible en superposition) inclut :
 
-- **Compte** : l'adresse de votre wallet, un lien stellar.expert et le **changement de réseau** (testnet / mainnet)
+- **Compte** : l'adresse de votre wallet, un lien stellar.expert, le **changement de réseau** (testnet / mainnet), un raccourci vers vos API keys et l'adresse de votre **contrat de coffre** sur le réseau actuel
+- **Notifications** : vos préférences de notification
 - **Langue** : anglais, espagnol ou français
 - **À propos** : version et liens vers la documentation, Discord et GitHub
     `,

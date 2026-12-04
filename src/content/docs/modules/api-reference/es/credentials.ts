@@ -16,7 +16,7 @@ export const credentials: DocPage = {
   content: `
 # Operaciones de Credenciales
 
-Endpoints para emitir y revocar credenciales verificables. Todos soportan flujo prepare/submit y **todos requieren una API key** (\`X-ACTA-Key\`). **Emitir Credencial** (\`POST /contracts/vc/issue\`) y **Emisión por Lote** (\`POST /contracts/vc/batch-issue\`) requieren además que \`owner\` coincida con la wallet vinculada a tu API key (las keys con rol admin están exentas).
+Endpoints para emitir y revocar credenciales verificables. Todos soportan flujo prepare/submit y **todos requieren una API key** (\`X-ACTA-Key\`). **Emitir Credencial** (\`POST /contracts/vc/issue\`) y **Emisión por Lote** (\`POST /contracts/vc/batch-issue\`) requieren además que \`issuer\` (y \`sourcePublicKey\`, si se envía) coincida con la wallet vinculada a tu API key (las keys con rol admin están exentas). El \`owner\` es el destinatario y puede ser cualquier dirección.
 
 ## Emitir Credencial
 
@@ -186,7 +186,7 @@ El \`issuerDid\` debe ser un **\`did:stellar\`** registrado y resoluble. Las dir
 \`\`\`json
 {
   "error": "issuerDid_controller_mismatch",
-  "message": "El controlador del DID del emisor no coincide con el emisor que firma"
+  "message": "issuer did controller does not match"
 }
 \`\`\`
 
@@ -198,22 +198,22 @@ La emisión cobra una **comisión on-chain** calculada por la bóveda mediante \
 
 ### Emitir Credencial
 
-- **owner** (requerido): Dirección del propietario de la bóveda (G...)
+- **owner** (requerido): Dirección del propietario de la bóveda destinataria (G...). Cualquier dirección: no está vinculada a tu API key
 - **vcId** (requerido): Identificador de credencial (máx 64 caracteres)
-- **vcData** (requerido): Payload de datos de la credencial (string JSON, máx 10,000 caracteres). Debe incluir \`@context\` con al menos \`"https://www.w3.org/ns/credentials/v2"\` y \`credentialSubject.id\` (el DID del holder). La API cifra \`vcData\` (AES-256-GCM) antes de almacenarlo on-chain
-- **issuer** (requerido): Dirección del emisor (G...)
+- **vcData** (requerido): Payload de datos de la credencial (string JSON, máx 10,000 caracteres). La API solo valida que sea un string no vacío; se recomienda incluir \`@context\` con al menos \`"https://www.w3.org/ns/credentials/v2"\` y \`credentialSubject.id\` (el DID del holder). La API cifra \`vcData\` (AES-256-GCM) antes de almacenarlo on-chain
+- **issuer** (requerido): Dirección del emisor (G...). Debe ser la wallet vinculada a tu API key
 - **issuerDid** (requerido): \`did:stellar\` registrado y resoluble cuyo controlador on-chain es igual a \`issuer\`
 - **userSalt** (opcional): salt de 32 bytes que selecciona la bóveda del owner; por defecto 32 bytes en cero
-- **sourcePublicKey** (requerido): Fuente de transacción que firmará (debe ser el emisor)
+- **sourcePublicKey** (opcional): Fuente de transacción que firmará. Por defecto \`issuer\` (o el relayer cuando \`owner\` es un contrato \`C...\`); si se envía, debe coincidir con la wallet vinculada a tu API key
 
 ### Emisión por Lote
 
 - **owner** (requerido): Dirección del propietario de la bóveda (G...)
-- **issuer** (requerido): Dirección del emisor (G...)
+- **issuer** (requerido): Dirección del emisor (G...). Debe ser la wallet vinculada a tu API key
 - **issuerDid** (requerido): \`did:stellar\` registrado y resoluble cuyo controlador on-chain es igual a \`issuer\`
 - **vcs** (requerido): Array de \`{ vcId, vcData }\`. Cada \`vcData\` lleva su propio DID de holder en \`credentialSubject.id\`
 - **userSalt** (opcional): salt de 32 bytes que selecciona la bóveda del owner
-- **sourcePublicKey** (requerido): Fuente de transacción que firmará (debe ser el emisor)
+- **sourcePublicKey** (opcional): Fuente de transacción que firmará. Por defecto \`issuer\` (o el relayer cuando \`owner\` es un contrato \`C...\`); si se envía, debe coincidir con la wallet vinculada a tu API key
 
 ### Revocar Credencial
 
@@ -221,7 +221,7 @@ La emisión cobra una **comisión on-chain** calculada por la bóveda mediante \
 - **vcId** (requerido): Identificador de credencial
 - **date** (opcional): Timestamp ISO-8601 (por defecto: ahora)
 - **userSalt** (opcional): salt de 32 bytes que selecciona la bóveda del owner
-- **sourcePublicKey** (requerido): Fuente de transacción que firmará (debe ser el owner de la VC o admin del contrato)
+- **sourcePublicKey** (opcional): Fuente de transacción que firmará. Por defecto \`owner\`
 
 ## Flujo Prepare/Submit
 

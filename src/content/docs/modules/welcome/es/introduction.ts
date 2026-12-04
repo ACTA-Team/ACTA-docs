@@ -31,7 +31,7 @@ ACTA es **infraestructura de credenciales verificables** para la **blockchain St
 - Emitir y verificar **[Credenciales Verificables W3C 2.0](https://www.w3.org/TR/vc-data-model-2.0/)** on-chain  
 - Almacenar credenciales cifradas en **bóvedas controladas por el usuario**  
 - Añadir **lógica de verificación programable** a tu app  
-- Soportar **revocación**, chequeo de estado y transferencia de credenciales  
+- Soportar **revocación**, chequeo de estado y mover una credencial entre bóvedas del mismo propietario  
 - Configurar **autorización de emisores** por bóveda  
 - Lanzar más rápido sin escribir contratos de credenciales desde cero  
 

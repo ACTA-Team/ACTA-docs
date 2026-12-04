@@ -24,9 +24,10 @@ La première étape consiste à connecter votre wallet Stellar à la dApp.
 
 1. Visitez [https://dapp.acta.build](https://dapp.acta.build)
 2. Cliquez sur le bouton de connexion du wallet
-3. Sélectionnez votre wallet Stellar - **Freighter**, **Albedo** ou **WalletConnect** sont pris en charge
+3. Sélectionnez votre wallet Stellar - **Freighter**, **Albedo**, **xBull** ou **WalletConnect** sont pris en charge
 4. Approuvez la demande de connexion
-5. Choisissez votre réseau (dans les **Paramètres**) :
+5. **Connectez-vous** : la dApp demande à votre wallet de signer un court message (les wallets qui ne savent pas signer de messages signent à la place une transaction de connexion, jamais soumise et gratuite). Cela prouve que vous contrôlez l'adresse et ouvre une session de 12 heures
+6. Choisissez votre réseau (dans les **Paramètres**) :
    - **Testnet** - Pour les tests et le développement (par défaut)
    - **Mainnet** - Pour l'utilisation en production
 
@@ -34,17 +35,18 @@ Une fois connecté, l'adresse de votre wallet s'affiche dans l'en-tête. Lors de
 
 ## Étape 2 : Créer votre API key
 
-Les opérations de coffre et de credentials dans la dApp passent par l'API ACTA, vous avez donc d'abord besoin d'une API key.
+La dApp authentifie ses propres appels avec votre session de wallet, mais le Quick Start vous fait tout de même créer une API key : certains écrans l'utilisent en secours, et c'est ce que vos propres intégrations (scripts, serveurs, le SDK) envoient à l'API ACTA.
 
 1. Accédez à la section **API Keys**
 2. Cliquez sur **Create API Key** et donnez-lui un nom (optionnel)
-3. **Sauvegardez la clé immédiatement** - elle n'est affichée qu'une seule fois
+3. Signez la demande avec votre wallet (les clés sont liées au wallet qui signe)
+4. **Sauvegardez la clé immédiatement** - elle n'est affichée qu'une seule fois
 
-Vous obtenez **une clé par wallet et par réseau** ; en créer une nouvelle remplace (révoque) la clé précédente. La dApp ne conserve la clé que pour votre session de navigateur actuelle.
+Vous pouvez avoir **jusqu'à 5 clés actives par wallet et par réseau** ; en créer une autre ne révoque pas celles que vous avez déjà. Les clés en libre-service **n'expirent pas**. La dApp conserve votre clé dans ce navigateur (par wallet et par réseau), elle survit donc à la fermeture de l'onglet jusqu'à ce que vous la retiriez avec **Forget key**.
 
 ## Étape 3 : Enregistrer votre DID d'émetteur
 
-Pour émettre des credentials, l'émetteur a besoin d'une identité **did:stellar** enregistrée et résoluble (pas une simple adresse de wallet). La dApp vous guide dans son enregistrement avec une seule signature de wallet. Si vous prévoyez seulement de recevoir et de conserver des credentials, vous pouvez sauter cette étape.
+Pour émettre des credentials, l'émetteur a besoin d'une identité **did:stellar** enregistrée et résoluble (pas une simple adresse de wallet). Enregistrez-la sur la page **My DID** avec une seule signature de wallet. Les pages **My DID** et **Resolver** dépendent d'un feature flag, un déploiement peut donc les masquer. Si vous prévoyez seulement de recevoir et de conserver des credentials, vous pouvez sauter cette étape.
 
 ## Étape 4 : Créer votre coffre personnel
 
@@ -75,8 +77,8 @@ Le coffre du propriétaire reçoit le credential, tandis que le titulaire est id
 
 L'émission est **ouverte par défaut** : n'importe quel émetteur peut émettre des credentials vers votre coffre sans approbation préalable, vous n'avez donc besoin de pré-autoriser personne. Vous ne gérez l'accès que lorsque vous voulez arrêter un émetteur spécifique.
 
-1. Allez dans la section **Issuer Access** de la barre latérale
-2. Saisissez l'émetteur que vous voulez **bloquer**
+1. Allez dans **Authorize** dans la barre latérale (la page s'intitule **Issuer access**)
+2. Saisissez l'adresse Stellar (\`G...\`) de l'émetteur que vous voulez **bloquer**
 3. Cliquez sur **Block Issuer** et signez la transaction avec votre wallet
 4. L'émetteur bloqué ne peut plus émettre de credentials vers votre coffre
 5. Pour restaurer l'accès, **débloquez** l'émetteur à tout moment
@@ -89,7 +91,7 @@ Après avoir terminé la configuration initiale :
 
 - **Voir les credentials** - Allez dans la section **Vault** pour voir tous vos credentials
 - **Partager des credentials** - Utilisez la fonction de partage pour créer des liens et des QR codes avec des champs de credential sélectionnés ; n'importe qui peut les consulter sur la page de vérification publique
-- **Notifications** - Surveillez l'icône de cloche pour les événements comme la réception de nouveaux credentials
+- **Notifications** - Ouvrez **Notifications** dans la barre latérale pour les événements comme la réception de nouveaux credentials
 - **Explorer les Paramètres** - Changez de réseau ou de langue (anglais, espagnol, français)
 
 Pour plus d'informations sur des fonctionnalités spécifiques, consultez le guide [Fonctionnalités](doc:dapp-features).

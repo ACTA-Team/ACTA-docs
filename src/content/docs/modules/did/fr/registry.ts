@@ -32,7 +32,7 @@ L'état de chaque \`did:stellar\` vit dans le contrat Soroban **did-stellar-regi
 
 | Champ | Type | Contrainte |
 |-------|------|-----------|
-| \`controller\` | Adresse Stellar | Comptes classiques \`G...\` uniquement (v0.1) |
+| \`controller\` | Adresse Stellar | Compte classique \`G...\` ou contrat \`C...\` (smart account) |
 | \`authentication\` | \`DidKey[]\` | 1 à 3 clés (au moins 1 requise) |
 | \`assertionMethod\` | \`DidKey[]\` | 0 à 3 clés |
 | \`keyAgreement\` | \`DidKey[]\` | 0 ou 1 clé |
@@ -59,21 +59,28 @@ L'état de chaque \`did:stellar\` vit dans le contrat Soroban **did-stellar-regi
 | Opération | Auth | Concurrence optimiste |
 |-----------|------|------------------------|
 | \`register(did_id, initial_record)\` | \`initial_record.controller\` signe | Non (nouvelle entrée) |
+| \`register_sponsored(sponsor, did_id, initial_record)\` | Le \`sponsor\` signe (le contrôleur ne signe pas) | Non (nouvelle entrée) |
 | \`update(did_id, expected_version, next_record)\` | Contrôleur actuel | Oui |
 | \`transfer_controller(did_id, expected_version, new_controller)\` | Contrôleur actuel | Oui |
 | \`deactivate(did_id, expected_version)\` | Contrôleur actuel | Oui |
 | \`get(did_id)\` | Aucune (lecture) | Non |
+| \`propose_admin(new_admin)\` / \`accept_admin()\` | Admin actuel / admin proposé | Non (passation d'admin en deux étapes) |
+| \`get_admin()\` | Aucune (lecture) | Non |
+
+\`register_sponsored\` existe depuis le registre **v0.3.0** (uniquement sur testnet aujourd'hui). Il permet à un sponsor de payer et signer l'enregistrement d'un DID pour le compte d'un contrôleur qui ne signe jamais ; le sponsor ne peut pas être le contrôleur lui-même (erreur #22). Dans l'API ACTA, il est exposé sous \`POST /contracts/did/register-sponsored\` sur testnet ; sur mainnet l'API répond \`501 register_sponsored_unsupported\`, et \`GET /config\` indique \`didRegisterSponsoredSupported\`.
 
 Les codes d'erreur du contrat sont documentés dans **[Erreurs de contrat](doc:contract-errors)** (table du registre did:stellar).
 
 ## Contrats déployés
 
-| Réseau | ID du contrat de registre |
-|---------|----------------------|
-| Testnet | \`CB7ATU7SF5QUKJMSULJDJVWJZVDXC23HTZX6NFUDTSFPVT6MA575NNZJ\` |
-| Mainnet | \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\` |
+| Réseau | ID du contrat de registre | Version |
+|---------|----------------------|---------|
+| Testnet | \`CAJQFHGAJR5Q2NMGM7IYGM2KK6FLQXT634XZMGEYKKOYN2E2ONCFRSQK\` | 0.3.0 |
+| Mainnet | \`CD6LSWW5ZSXOO5WAIHKQLQ262TW7BPI37PNEVMMA273BAPC65NN2AYXQ\` | 0.2.0 |
 
-Ce sont les registres utilisés par \`did.acta.build\`, l'API ACTA et les valeurs par défaut des bibliothèques.
+Ce sont les registres utilisés par \`did.acta.build\` et l'API ACTA. Les valeurs en vigueur sont aussi publiées sur \`https://did.acta.build/.well-known/acta-did-stellar.json\` et dans \`GET /config\` de chaque hôte de l'API.
+
+> **Valeur par défaut de la bibliothèque sur testnet :** \`@acta-team/did-stellar\` 0.1.2 embarque encore l'ancien registre testnet (\`CB7ATU7...NNZJ\`, v0.1.0) comme valeur par défaut. Tant qu'une nouvelle version ne l'a pas mis à jour, passez \`registryContractId\` explicitement sur testnet (voir **[Bibliothèque TypeScript](doc:did-library)**). La valeur par défaut de mainnet est correcte.
 
 ## Resolver hébergé (did.acta.build)
 
@@ -88,8 +95,10 @@ Ce sont les registres utilisés par \`did.acta.build\`, l'API ACTA et les valeur
 | GET | \`/health\` | Vivacité + réseaux configurés |
 | GET | \`/docs\` | Swagger UI |
 | GET | \`/openapi.json\` | Spécification OpenAPI 3.1 |
+| GET | \`/.well-known/acta-did-stellar.json\` | Manifeste réseau : ids du registre, de la factory et de l'API par réseau |
 | GET | \`/1.0/identifiers/{did}\` | Endpoint **DIF Universal Resolver** (résolution DID W3C) |
 | GET | \`/v1/dids/stellar/{did}\` | Enregistrement DID brut sur la chaîne |
+| GET | \`/v1/dids/stellar?controller=G...&network=testnet\` | DIDs contrôlés par une adresse (depuis un index) |
 | POST | \`/v1/dids/stellar\` | Enregistrement (prepare/submit) |
 | POST | \`/v1/dids/stellar/{did}/update\` | Mise à jour (prepare/submit) |
 | POST | \`/v1/dids/stellar/{did}/transfer\` | Transfert de contrôleur (prepare/submit) |
@@ -117,6 +126,10 @@ curl https://did.acta.build/1.0/identifiers/did:stellar:testnet:znfxngsh46vkyqu6
 ### GET /v1/dids/stellar/{did}
 
 Retourne l'enregistrement brut sur la chaîne sans enveloppe W3C : \`{ did, didId, record: { controller, authentication, assertionMethod, keyAgreement, services, version, createdLedger, updatedLedger, deactivated } }\`. Utilisez-le pour lire la \`version\` actuelle avant une mise à jour, ou directement le \`controller\`.
+
+### GET /v1/dids/stellar?controller=...&network=...
+
+Liste les DIDs dont le contrôleur on-chain est l'adresse \`G...\` ou \`C...\` donnée, à partir d'un index que le service maintient synchronisé avec le registre. Les deux paramètres sont obligatoires. Réponse : \`{ controller, network, count, dids: [{ did, didId, version, deactivated, createdLedger, updatedLedger }], index: { verified, fromLedger, toLedger, syncedAt } }\`. Utilisez-le avant d'enregistrer pour ne pas créer un DID en double pour le même wallet. Tant que l'index se remplit encore, il répond \`503 index_warming\` avec \`Retry-After\`.
 
 ## Endpoints de mutation
 
@@ -147,8 +160,10 @@ Réponse : \`{ "xdr": "...", "network": "testnet", "networkPassphrase": "..." }\
 \`\`\`bash
 curl -X POST https://did.acta.build/v1/dids/stellar/submit \\
   -H "Content-Type: application/json" \\
-  -d '{ "signedXdr": "AAAA..." }'
+  -d '{ "signedXdr": "AAAA...", "network": "testnet" }'
 \`\`\`
+
+\`network\` (\`"testnet"\` ou \`"mainnet"\`) est **obligatoire** pour le submit : aucun DID dans le chemin ne permet de le déduire, donc un corps sans ce champ échoue avec \`network_invalid\`.
 
 Réponse : \`{ "txId": "..." }\`
 

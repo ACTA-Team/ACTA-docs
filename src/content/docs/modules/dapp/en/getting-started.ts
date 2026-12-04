@@ -24,9 +24,10 @@ The first step is to connect your Stellar wallet to the dApp.
 
 1. Visit [https://dapp.acta.build](https://dapp.acta.build)
 2. Click the wallet connection button
-3. Select your Stellar wallet - **Freighter**, **Albedo**, or **WalletConnect** are supported
+3. Select your Stellar wallet - **Freighter**, **Albedo**, **xBull**, or **WalletConnect** are supported
 4. Approve the connection request
-5. Choose your network (in **Settings**):
+5. **Sign in**: the dApp asks your wallet to sign a short message (wallets that cannot sign messages sign a sign-in transaction instead, which is never submitted and costs nothing). This proves you control the address and opens a session that lasts 12 hours
+6. Choose your network (in **Settings**):
    - **Testnet** - For testing and development (the default)
    - **Mainnet** - For production use
 
@@ -34,17 +35,18 @@ Once connected, your wallet address will be displayed in the header. On your fir
 
 ## Step 2: Create Your API Key
 
-Vault and credential operations in the dApp go through the ACTA API, so you need an API key first.
+The dApp authenticates its own calls with your wallet session, but the Quick Start still has you create an API key: some screens use it as a fallback, and it is what your own integrations (scripts, servers, the SDK) send to the ACTA API.
 
 1. Navigate to the **API Keys** section
 2. Click **Create API Key** and give it a name (optional)
-3. **Save the key immediately** - it is shown only once
+3. Sign the request with your wallet (keys are bound to the wallet that signs)
+4. **Save the key immediately** - it is shown only once
 
-You get **one key per wallet per network**; creating a new one replaces (revokes) the previous key. The dApp keeps the key only for your current browser session.
+You can have **up to 5 active keys per wallet per network**; creating another one does not revoke the ones you already have. Self-service keys **do not expire**. The dApp stores your key in this browser (per wallet and network), so it survives closing the tab until you remove it with **Forget key**.
 
 ## Step 3: Register Your Issuer DID
 
-To issue credentials, the issuer needs a registered, resolvable **did:stellar** identity (not a bare wallet address). The dApp guides you through registering it with a single wallet signature. If you only plan to receive and hold credentials, you can skip this step.
+To issue credentials, the issuer needs a registered, resolvable **did:stellar** identity (not a bare wallet address). Register it on the **My DID** page with a single wallet signature. The **My DID** and **Resolver** pages sit behind a feature flag, so a deployment may hide them. If you only plan to receive and hold credentials, you can skip this step.
 
 ## Step 4: Create Your Personal Vault
 
@@ -75,8 +77,8 @@ The owner's vault receives the credential, while the holder is identified by a D
 
 Issuance is **open by default**: any issuer can issue credentials to your vault without prior approval, so you do not need to pre-authorize anyone. You only manage access when you want to stop a specific issuer.
 
-1. Go to the **Issuer Access** section in the sidebar
-2. Enter the issuer you want to **block**
+1. Go to **Authorize** in the sidebar (the page is titled **Issuer access**)
+2. Enter the Stellar address (\`G...\`) of the issuer you want to **block**
 3. Click **Block Issuer** and sign the transaction with your wallet
 4. The blocked issuer can no longer issue credentials to your vault
 5. To restore access, **unblock** the issuer at any time
@@ -89,7 +91,7 @@ After completing the initial setup:
 
 - **View Credentials** - Go to the **Vault** section to see all your credentials
 - **Share Credentials** - Use the share feature to create links and QR codes with selected credential fields; anyone can check them on the public verification page
-- **Notifications** - Watch the bell icon for events like new credentials received
+- **Notifications** - Open **Notifications** in the sidebar for events like new credentials received
 - **Explore Settings** - Switch network or language (English, Spanish, French)
 
 For more information about specific features, see the [dApp Features](doc:dapp-features) guide.

@@ -48,7 +48,7 @@ Crée (initialise) un coffre pour un propriétaire.
   signTransaction: Signer;          // Fonction qui signe les payloads XDR du prepare
   sourcePublicKey?: string;          // Signataire G explicite ; par défaut le propriétaire pour les coffres G quand omis (les coffres C reposent sur le relais selon les règles de l'API)
   userSalt?: string;                 // Sel de 32 octets ; par défaut 32 octets à zéro = un coffre canonique par propriétaire
-  contractId?: string;              // ID du contrat (optionnel, utilise la valeur par défaut configurée)
+  contractId?: string;              // Accepté pour compatibilité ; l'API dérive le coffre de owner + userSalt
 }
 \`\`\`
 

@@ -23,7 +23,7 @@ Si quelque chose échoue à l'intérieur d'un contrat Soroban, Stellar renvoie *
 
 - **Factory (vc-vault-factory)** - Une par réseau. Déploie de manière déterministe des contrats \`vc-vault\` mono-locataires à partir d'un template WASM de coffre, et fournit le devis des frais on-chain (\`quote_fee\`).
 - **Coffre (vc-vault)** - Un par propriétaire, déployé par la factory. Contient les credentials de ce propriétaire. L'émission est **ouverte par défaut** (blocage par exception) : les propriétaires bloquent/débloquent les émetteurs. Les frais d'émission sont prélevés on-chain (USDC sur mainnet, XLM sur testnet), payés par l'émetteur. Les coffres sont **immuables** (le template est fixé au déploiement).
-- **Registre did:stellar** - Un contrat séparé pour les métadonnées de DID émetteurs ; il a ses propres codes d'erreur.
+- **Registre did:stellar** - Un contrat séparé qui stocke les enregistrements did:stellar ; il a ses propres codes d'erreur.
 - **Token USDC** - L'émission prélève des frais, transférés par le contrat de token USDC. Ses erreurs concernent les trustlines et les soldes, pas les coffres (voir ci-dessous).
 - **Erreurs au niveau de l'API** - Certains échecs (comme un contrôleur de DID non concordant) sont renvoyés par l'API ACTA, avant même qu'un contrat ne soit atteint.
 
@@ -55,13 +55,13 @@ Ces codes concernent **uniquement** \`vc-vault\`, sous le modèle de **blocage p
 |-------|----------------------------|
 | **#4** · VaultRevoked | Le coffre est révoqué, donc les écritures qui exigent un coffre actif sont bloquées. **Essayez :** cessez d'émettre dans ce coffre ; gérez la récupération off-chain. |
 | **#6** · VCNotFound | Aucun credential avec ce \`vc_id\` dans ce coffre (faute de frappe, mauvais réseau ou mauvais coffre). **Essayez :** listez les \`vc_id\` du coffre ; revérifiez \`owner\` + \`vc_id\`. |
-| **#7** · VCAlreadyRevoked | Vous avez révoqué un credential déjà révoqué. **Essayez :** rafraîchissez l'état depuis la chaîne ; considérez le VC comme invalide. |
-| **#8** · VaultNotInitialized | Il n'y a pas encore de coffre pour ce propriétaire. **Essayez :** créez le coffre du propriétaire (via la factory) avant d'émettre. |
+| **#7** · VCAlreadyRevoked | Réservé. \`revoke\` sur un credential déjà révoqué renvoie en réalité **#6** (il n'accepte que les credentials au statut \`Valid\`). **Essayez :** rafraîchissez l'état depuis la chaîne ; considérez le VC comme invalide. |
+| **#8** · VaultNotInitialized | Le coffre n'a pas d'admin de coffre. Les coffres déployés par la factory le définissent dans le constructeur, donc en pratique vous appelez une adresse qui n'est pas un coffre correctement déployé. **Essayez :** dérivez à nouveau l'adresse du coffre du propriétaire, ou créez le coffre via la factory. |
 | **#9** · NotInitialized | Le contrat n'a ni admin ni configuration. **Essayez :** confirmez que vous appelez le bon coffre \`C...\` pour ce réseau. |
 | **#10** · InvalidVaultContract | Un paramètre \`vault_contract\` ne pointe pas vers le coffre appelé. **Essayez :** passez le bon identifiant de coffre \`C...\` ; rafraîchissez l'adresse dérivée et réessayez. |
 | **#12** · VCAlreadyExists | L'émission a utilisé un \`vc_id\` qui existe déjà dans ce coffre. **Essayez :** choisissez un nouveau \`vc_id\`, ou considérez le credential comme déjà émis. |
 | **#13** · NoPendingAdmin | \`accept_contract_admin\` a été exécuté mais aucune nomination d'admin n'est en attente. **Essayez :** nommez d'abord le nouvel admin, puis acceptez. |
-| **#15** · VaultFull | Le coffre a atteint son nombre maximum de credentials actifs. **Essayez :** révoquez des VCs inutilisés ou utilisez un coffre séparé. |
+| **#15** · VaultFull | Le compteur de credentials du coffre dépasserait \`u32\` (plus de 4 milliards d'entrées). Pratiquement inatteignable. **Essayez :** utilisez un coffre séparé (autre \`user_salt\`). |
 | **#16** · LimitTooLarge | Un \`limit\` de pagination dépasse le maximum du contrat. **Essayez :** demandez une taille de page plus petite. |
 | **#17** · BatchTooLarge | Une émission par lot dépasse \`MAX_BATCH_SIZE\`. **Essayez :** divisez en lots plus petits. |
 | **#18** · BatchEmpty | L'émission par lot a été appelée avec une liste vide. **Essayez :** incluez au moins un credential. |
@@ -108,13 +108,14 @@ Les codes ci-dessous appartiennent **uniquement** au **registre did:stellar**, l
 | **#12** · ServiceTypeTooLong | Un \`type\` de service dépasse la longueur maximale. **Essayez :** raccourcissez le type. |
 | **#13** · ServiceIdTooLong | Un suffixe d'\`id\` de service dépasse la longueur maximale. **Essayez :** raccourcissez le suffixe de l'identifiant. |
 | **#14** · ServiceIdInvalidFormat | Un suffixe d'\`id\` de service a un format invalide. **Essayez :** utilisez un suffixe d'identifiant valide. |
-| **#15** · ServiceEndpointInvalid | Un endpoint de service n'est pas une URI valide. **Essayez :** fournissez une URI d'endpoint valide. |
-| **#16** · MetadataUriInvalid | Une URI de métadonnées est invalide. **Essayez :** fournissez une URI valide. |
+| **#15** · ServiceEndpointInvalid | Un endpoint de service n'est pas une URL \`https://\` ou dépasse 255 caractères. **Essayez :** utilisez une URL \`https://\` de 255 caractères au plus. |
+| **#16** · MetadataUriInvalid | \`metadataUri\` n'est pas une URL \`https://\` ou dépasse 255 caractères. **Essayez :** utilisez une URL \`https://\` de 255 caractères au plus. |
 | **#17** · NoProposedAdmin | \`accept_admin\` a été exécuté sans nomination d'admin en attente. **Essayez :** nommez d'abord, puis acceptez. |
 | **#18** · ServiceTypeEmpty | Un \`type\` de service est vide. **Essayez :** fournissez un type non vide. |
 | **#19** · VersionOverflow | Le compteur de version de l'enregistrement a débordé. **Essayez :** cela est en pratique quasi impossible à atteindre ; contactez les mainteneurs. |
-| **#20** · MetadataInconsistent | Les métadonnées stockées sont incohérentes en interne. **Essayez :** soumettez à nouveau un enregistrement cohérent. |
+| **#20** · MetadataInconsistent | \`metadataHash\` a été envoyé sans \`metadataUri\`. **Essayez :** envoyez les deux, ou aucun. |
 | **#21** · DuplicateServiceId | Deux services partagent le même suffixe d'\`id\`. **Essayez :** rendez chaque suffixe d'identifiant de service unique. |
+| **#22** · SponsorIsController | \`register_sponsored\` a été appelé avec le contrôleur comme sponsor (registre v0.3.0). **Essayez :** utilisez \`register\` simple quand le contrôleur paie et signe. |
 
 ## Erreurs au niveau de l'API
 
@@ -136,6 +137,6 @@ Certains échecs n'atteignent jamais un contrat : l'API ACTA les rejette d'abord
 
 ## Pour les développeurs
 
-Les enums faisant autorité se trouvent dans **contracts-acta** : \`contracts/vc-vault/src/error.rs\`, \`contracts/vc-vault-factory/src/error.rs\` et \`contracts/did-stellar-registry/src/errors.rs\`. L'erreur de frais USDC provient du **Stellar Asset Contract** du token de frais configuré (ses codes sont définis par Stellar, pas par ACTA). L'API mappe les codes de contrat reconnus vers des \`code\`s chaîne stables ; confirmez avec le code source pour votre version déployée.
+Les enums faisant autorité se trouvent dans **contracts-acta** : \`contracts/vc-vault/src/error.rs\`, \`contracts/vc-vault-factory/src/errors.rs\` et \`contracts/did-stellar-registry/src/errors.rs\`. L'erreur de frais USDC provient du **Stellar Asset Contract** du token de frais configuré (ses codes sont définis par Stellar, pas par ACTA). L'API mappe les codes de contrat reconnus vers des \`code\`s chaîne stables ; confirmez avec le code source pour votre version déployée.
     `,
 };

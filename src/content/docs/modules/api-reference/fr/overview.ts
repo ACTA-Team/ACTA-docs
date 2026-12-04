@@ -29,7 +29,7 @@ API RESTful pour la gestion des credentials ACTA sur la blockchain Stellar. Tous
 Les coffres ACTA sont **mono-locataires** (single-tenant) : chaque propriétaire possède son propre contrat \`vc-vault\`. Les coffres sont déployés de manière déterministe par une unique **\`vc-vault-factory\`** par réseau. Le déploiement étant déterministe, l'API et le SDK dérivent l'adresse du coffre d'un propriétaire à partir de \`(factory, owner, userSalt)\` sans la stocker - vous ne transmettez que l'\`owner\`.
 
 - **\`userSalt\`** (optionnel) : sel de 32 octets qui distingue plusieurs coffres pour un même propriétaire. La valeur par défaut est **32 octets à zéro**, ce qui donne un coffre canonique par propriétaire. Ne passez un \`userSalt\` différent que si vous exploitez intentionnellement plus d'un coffre par propriétaire.
-- **\`vaultContract\`** (optionnel, lectures) : l'identifiant du contrat de coffre résolu (\`C...\`). S'il est omis, l'API le résout à partir de \`owner\` (et \`userSalt\`) via la factory. Utilisez-le pour éviter la résolution si vous connaissez déjà l'adresse.
+- **\`vaultContract\`** (optionnel, uniquement \`issue\`, \`batch-issue\` et \`set-vault-did\`) : l'identifiant du contrat de coffre déjà résolu (\`C...\`). S'il est omis, l'API le résout à partir de \`owner\` (et \`userSalt\`) via la factory. Les endpoints de lecture ne l'acceptent pas : ils dérivent toujours le coffre de \`owner\` et \`userSalt\`.
 
 La plupart des endpoints prennent \`owner\` (et éventuellement \`userSalt\`). Il n'existe pas de surcharge \`contractId\` du coffre par requête : la factory est responsable du déploiement et de la dérivation d'adresse.
 
@@ -47,6 +47,8 @@ https://sandbox-api.acta.build
 https://production-api.acta.build
 \`\`\`
 
+Les deux hôtes acceptent aussi les préfixes de chemin optionnels \`/api/{mainnet|testnet}\` et \`/v1\` (par exemple \`https://sandbox-api.acta.build/api/testnet/contracts/...\`) et les retirent avant le routage, pour que les anciennes intégrations continuent de fonctionner. Le nouveau code doit appeler les chemins sans préfixe.
+
 ## Authentification
 
 **Les routes de contrat** (\`/contracts/*\` - lecture/écriture de coffre, coffre sponsorisé, opérations VC, version du contrat, etc.) exigent une API key valide à chaque requête. Envoyez-la dans l'en-tête de la requête :
@@ -56,6 +58,8 @@ X-ACTA-Key: your_api_key_here
 \`\`\`
 
 \`X-ACTA-Key\` est l'en-tête canonique ; \`x-api-key\` et \`Authorization: Bearer <key>\` sont également acceptés. Les API keys sont des chaînes hexadécimales de 64 caractères (sans préfixe).
+
+**Sessions wallet :** le dApp se connecte via une signature du wallet et envoie le jeton de session obtenu (préfixe \`acs1.\`) comme \`Authorization: Bearer <token>\` à la place d'une API key. Une session est traitée comme une clé **standard** sans scopes liée à ce wallet, valable pour un seul réseau, et expire au bout de 12 heures. Les intégrations doivent continuer à utiliser des API keys.
 
 **Les routes publiques** ne nécessitent aucune API key : \`GET /health\` et \`GET /config\`. Tout le reste exige une clé.
 
@@ -69,7 +73,7 @@ L'émission est de toute façon autorisée on-chain : \`issue\` appelle \`issuer
 
 **Contrôle du sponsor :** \`POST /contracts/sponsored-vault/create\` est ouvert aux clés standard, mais le \`sponsor\` (et le \`sourcePublicKey\`, s'il est envoyé) doit correspondre à la \`wallet_address\` liée à votre API key, de sorte que vous ne puissiez payer un déploiement qu'avec votre propre compte. L'\`owner\` reste délibérément sans restriction : sponsoriser le coffre de quelqu'un d'autre est la raison d'être de cet endpoint.
 
-**Rôle admin :** les mutations de l'issuer-registry (\`POST\`, \`PATCH\` et \`DELETE\` sous \`/contracts/issuer-registry/\`) exigent une clé avec le rôle **admin**. Tous les autres endpoints documentés ici acceptent une clé standard.
+**Rôle admin :** les mutations de l'issuer-registry (\`POST\`, \`PATCH\` et \`DELETE\` sous \`/contracts/issuer-registry/\`) exigent une clé avec le rôle **admin**. Tous les autres endpoints documentés ici acceptent une clé standard. Voir [Issuer Registry](doc:api-contract-info) : le contrat \`vc-issuer-registry\` n'est aujourd'hui déployé sur aucun réseau public.
 
 ### Obtenir une API Key
 
@@ -162,12 +166,14 @@ Renvoie la configuration réseau publique. **Aucune API key requise** et aucun r
 
 \`\`\`json
 {
-  "rpcUrl": "https://soroban-testnet.stellar.org:443",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "networkType": "testnet",
   "factoryContractId": "C...",
   "vaultWasmHash": "2bd0323a...",
   "didStellarRegistryId": "C...",
+  "didStellarRegistryVersion": "0.3.0",
+  "didRegisterSponsoredSupported": true,
   "actaContractId": "C..."
 }
 \`\`\`
@@ -176,6 +182,8 @@ Renvoie la configuration réseau publique. **Aucune API key requise** et aucun r
 - **networkType** : \`testnet\` ou \`mainnet\`.
 - **vaultWasmHash** : le hash WASM du template \`vc-vault\` déployé par la factory.
 - **didStellarRegistryId** : l'identifiant du contrat de registre \`did:stellar\` utilisé pour résoudre les DIDs émetteurs.
+- **didStellarRegistryVersion** : version de ce contrat registry (aujourd'hui testnet \`0.3.0\`, mainnet \`0.2.0\`).
+- **didRegisterSponsoredSupported** : \`true\` lorsque \`POST /contracts/did/register-sponsored\` est disponible sur ce réseau (testnet uniquement aujourd'hui).
 - **actaContractId** : alias de rétrocompatibilité de \`factoryContractId\`.
 
 ## Gestion des erreurs
@@ -202,12 +210,15 @@ Les endpoints authentifiés sont soumis à un rate limit **par API key** sur une
 | standard | 60 | 20 |
 | early | 300 | 100 |
 | admin | 200 | 50 |
+| custom | 60 | 20 |
 
 - En-têtes de réponse : \`X-RateLimit-Limit\` / \`X-RateLimit-Remaining\` (lectures), \`X-WriteRateLimit-*\` (écritures), et \`Retry-After\` sur \`429\` (\`rate_limit_exceeded\` / \`write_rate_limit_exceeded\`)
+- Les lectures \`POST\` (\`list-vc-ids\`, \`get-vc\`, \`verify-vc\`) passent par la pile d'écriture : chaque appel compte donc dans **les deux** compteurs, lecture et écriture.
+- Les clés \`custom\` démarrent avec les limites standard ; ACTA peut les relever par clé.
 
 ## Idempotence
 
-Les routes d'écriture de contrat acceptent un en-tête optionnel \`Idempotency-Key\` (jusqu'à 200 caractères). La première réponse pour une clé donnée est mise en cache pendant 24 heures et rejouée lors des nouvelles tentatives avec l'en-tête \`Idempotency-Replayed: true\` - utile pour réessayer des submits en toute sécurité.
+Les routes d'écriture de contrat acceptent un en-tête optionnel \`Idempotency-Key\` (jusqu'à 200 caractères ; une valeur plus longue renvoie \`400 bad_request\`). La première réponse pour une clé donnée est mise en cache pendant 24 heures et rejouée lors des nouvelles tentatives avec l'en-tête \`Idempotency-Replayed: true\`, ce qui permet de réessayer des submits en toute sécurité. Les clés sont propres à votre API key. Les réponses \`5xx\` ne sont jamais mises en cache : un submit échoué peut être réessayé avec la même clé. L'idempotence nécessite le Redis de l'API ; sur une instance sans Redis, l'en-tête est accepté mais ignoré.
 
 ## Essayer dans Swagger
 

@@ -38,7 +38,7 @@ Lista los IDs de credenciales de un propietario.
 \`\`\`ts
 {
   owner: string;                   // Clave pública Stellar del propietario
-  contractId?: string;             // ID del contrato de la bóveda (opcional, evita la resolución vía factory)
+  contractId?: string;             // Aceptado por compatibilidad, la API lo ignora
 }
 \`\`\`
 
@@ -69,7 +69,7 @@ Obtiene una credencial desde la bóveda.
 {
   owner: string;                   // Clave pública Stellar del propietario
   vcId: string;                    // Identificador único de la credencial
-  contractId?: string;             // ID del contrato de la bóveda (opcional, evita la resolución vía factory)
+  contractId?: string;             // Aceptado por compatibilidad, la API lo ignora
 }
 \`\`\`
 
@@ -106,7 +106,7 @@ Verifica el estado de una credencial en la bóveda.
 {
   owner: string;                   // Clave pública Stellar del propietario
   vcId: string;                    // Identificador único de la credencial
-  contractId?: string;             // ID del contrato de la bóveda (opcional, evita la resolución vía factory)
+  contractId?: string;             // Aceptado por compatibilidad, la API lo ignora
 }
 \`\`\`
 
@@ -114,7 +114,7 @@ Verifica el estado de una credencial en la bóveda.
 
 \`\`\`ts
 Promise<{
-  status: "valid" | "revoked";
+  status: "valid" | "revoked" | "invalid" | "unknown";
   since?: string;                  // Fecha ISO desde cuándo tiene ese estado (opcional)
 }>
 \`\`\`
@@ -131,7 +131,7 @@ const verification = await verifyVc({
   vcId: "credential-123"
 });
 
-console.log(\`Estado: \${verification.status}\`); // "valid" o "revoked"
+console.log(\`Estado: \${verification.status}\`); // "valid", "revoked", "invalid" o "unknown"
 if (verification.since) {
   console.log(\`Desde: \${verification.since}\`);
 }
@@ -143,7 +143,8 @@ if (verification.since) {
 - Sí requieren una API key válida; \`listVcIds\` y \`getVc\` solo funcionan para el propietario ligado a tu API key (la API hace cumplir la propiedad), mientras que \`verifyVc\` funciona para cualquier propietario
 - Los métodos manejan automáticamente distintos formatos de respuesta de la API
 - \`getVc\` devuelve \`null\` si la credencial no existe en la bóveda
-- Los hooks siempre leen la **bóveda canónica** del propietario (no aceptan \`userSalt\`); para leer una bóveda no predeterminada, pasa su dirección resuelta vía \`contractId\`
-- \`verifyVc\` siempre devuelve un resultado con el estado actual de la credencial (\`valid\`, \`revoked\` o \`invalid\`)
+- Los hooks siempre leen la **bóveda canónica** del propietario. No aceptan \`userSalt\` y la API ignora \`contractId\`, así que una bóveda creada con un salt no predeterminado no se puede leer con el SDK; llama a \`POST /contracts/vault/get-vc\` (o \`list-vc-ids\`, \`verify-vc\`) directamente con \`userSalt\`
+- \`verifyVc\` devuelve el estado on-chain de la credencial: \`valid\`, \`revoked\` o \`invalid\`, más \`unknown\` cuando el resultado del contrato no se puede interpretar. El tipo TypeScript del SDK hoy declara solo \`"valid" | "revoked"\`, así que maneja los otros valores de forma defensiva
+- Estas lecturas pasan por la pila de rate limit de escritura de la API: cada llamada también cuenta contra el límite de escritura de la key
     `,
 };

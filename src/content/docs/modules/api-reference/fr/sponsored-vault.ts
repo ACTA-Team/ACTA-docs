@@ -10,6 +10,7 @@ export const sponsoredVault: DocPage = {
     "API HTTP",
     "Prepare / submit",
     "Notes opérationnelles",
+    "Enregistrement de DID sponsorisé",
   ],
   content: `
 # Coffre sponsorisé
@@ -82,6 +83,51 @@ Cet endpoint d'écriture suit le flux standard en deux étapes :
 1. **Prepare** - un JSON avec les champs de l'opération (sans \`signedXdr\`) renvoie \`xdr\` + la passphrase \`network\`.
 2. **Sign** - le wallet Stellar signe le XDR afin de satisfaire les exigences d'auth du sponsor.
 3. **Submit** - un POST sur le même chemin avec \`{ "signedXdr" }\` renvoie \`tx_id\`.
+
+## Enregistrement de DID sponsorisé
+
+### POST /contracts/did/register-sponsored
+
+Enregistre un \`did:stellar\` payé par un **sponsor** et contrôlé par un autre compte. L'endpoint appelle \`register_sponsored(sponsor, did_id, initial_record)\` sur le \`did-stellar-registry\` : seul le sponsor signe, et \`record.controller\` possède le DID dès la version 1, si bien que le payeur n'a jamais la garde. Utilisez-le pour intégrer un titulaire ou un émetteur sans l'obliger à approvisionner un compte au préalable.
+
+**Testnet uniquement.** Nécessite \`did-stellar-registry\` v0.3.0 ou plus récent. Mainnet est encore en v0.2.0 et répond \`501 register_sponsored_unsupported\`. Détectez la fonctionnalité avec \`GET /config\` → \`didRegisterSponsoredSupported\`.
+
+Toute API key valide peut l'appeler. Aucune liaison de wallet n'est appliquée à \`sponsor\` : le sponsor signe lui-même la transaction, aucune clé détenue par ACTA ne paie.
+
+**Corps de la requête (Prepare) :**
+
+\`\`\`json
+{
+  "sponsor": "G...SPONSOR",
+  "did": "did:stellar:testnet:...",
+  "record": {
+    "controller": "G...SUBJECT",
+    "authentication": [{ "publicKeyMultibase": "z6Mk..." }],
+    "assertionMethod": [{ "publicKeyMultibase": "z6Mk..." }],
+    "services": [
+      {
+        "idSuffix": "profile",
+        "serviceType": "LinkedDomains",
+        "serviceEndpoint": "https://example.org"
+      }
+    ]
+  }
+}
+\`\`\`
+
+- **sponsor** (requis) : compte \`G...\` qui paie et signe
+- **did** (requis) : \`did:stellar:{network}:{didId}\` canonique du réseau de **cet** hôte (sinon \`400 did_network_mismatch\`)
+- **record.controller** (requis) : compte \`G...\` qui possédera le DID. Doit être différent de \`sponsor\` (\`409 sponsor_is_controller\`)
+- **record.authentication** (requis) : 1 à 3 clés \`{ publicKeyMultibase }\`
+- **record.assertionMethod** (optionnel) : 0 à 3 clés
+- **record.keyAgreement** (optionnel) : 0 ou 1 clé
+- **record.services** (optionnel) : 0 à 3 entrées \`{ idSuffix, serviceType, serviceEndpoint }\`
+- **record.metadataUri**, **record.metadataHash** (optionnels)
+- **sourcePublicKey** (optionnel) : source de la transaction ; par défaut \`sponsor\`
+
+Le submit se fait avec \`{ "signedXdr": "..." }\` comme pour toute autre écriture. Prepare renvoie \`{ xdr, network }\` ; Submit renvoie \`{ tx_id }\`.
+
+> **Validez le controller hors chaîne.** Le registry ne prouve jamais que \`record.controller\` appartient au sujet. Une mauvaise adresse produit un enregistrement que personne ne peut corriger, car \`update\`, \`transfer_controller\` et \`deactivate\` exigent la signature du controller. C'est le sujet, et non le sponsor, qui doit générer les clés.
 
 ## Notes opérationnelles
 

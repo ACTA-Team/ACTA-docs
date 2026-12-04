@@ -45,11 +45,11 @@ Issues a credential (stores it in the vault and marks it as valid).
   signTransaction: Signer;         // Function that signs the unsigned XDR returned by ACTA prepare
   sourcePublicKey?: string;        // G-account signer (omit for defaults; omit for relayer-signed C-owner flows per API)
   userSalt?: string;               // 32-byte salt selecting a non-default vault for the owner (optional)
-  contractId?: string;             // Contract ID (optional, uses the configured default)
+  contractId?: string;             // Accepted for compatibility; the API derives the vault from owner + userSalt
 }
 \`\`\`
 
-The holder is expressed inside \`vcData\` as \`credentialSubject.id\` (a DID); there is no separate \`holder\` / wallet field. The \`issuerDid\` must be a registered, resolvable \`did:stellar\`; bare wallet addresses and \`did:pkh\` are no longer accepted. The SDK auto-onboards the issuer's \`did:stellar\` via \`getOrCreateIssuerIdentity\`, so integrators get issuer DID setup for free.
+The holder is expressed inside \`vcData\` as \`credentialSubject.id\` (a DID); there is no separate \`holder\` / wallet field. The \`issuerDid\` must be a registered, resolvable \`did:stellar\`; bare wallet addresses and \`did:pkh\` are no longer accepted. The SDK auto-onboards the issuer's \`did:stellar\` via \`getOrCreateIssuerIdentity\`, so integrators get issuer DID setup for free (on a server, give the client a persistent \`storage\` first; see **Notes**).
 
 ### Signer Type
 
@@ -108,7 +108,7 @@ Revokes a credential. The call sends the \`owner\` to the API so the right vault
   date?: string;                   // Revocation date in ISO format (optional)
   sourcePublicKey?: string;        // Explicit G signer (omit for defaults / relayer flows)
   userSalt?: string;               // 32-byte salt selecting a non-default vault for the owner (optional)
-  contractId?: string;             // Contract ID (optional, uses the configured default)
+  contractId?: string;             // Accepted for compatibility; the API derives the vault from owner + userSalt
 }
 \`\`\`
 
@@ -149,6 +149,7 @@ The hook automatically handles the distinction between prepare and submit respon
 - The \`issue\` method automatically stores the credential in the vault and marks it as valid in a single transaction
 - The holder is \`credentialSubject.id\` inside \`vcData\` (a DID); there is no separate holder field
 - The \`issuerDid\` must be a registered, resolvable \`did:stellar\`; the SDK auto-onboards it via \`getOrCreateIssuerIdentity\`
+- In a browser the onboarded identity persists in IndexedDB. On a server, auto-onboarding throws \`EphemeralIssuerStorageError\` unless the client was built with a persistent \`storage\` (or \`allowEphemeralStorage: true\` for tests); see **ActaClient**
 - The \`revoke\` method sends the \`owner\` to the API and requires the \`owner\` to sign the transaction
 - The revocation date is automatically set to the current date if not provided
     `,

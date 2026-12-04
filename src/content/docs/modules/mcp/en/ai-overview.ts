@@ -37,6 +37,7 @@ See [Identity for AI Agents](/en/agent-identity) for the conceptual detail and i
 
 ## What is in this section
 
+- **[Agent Skills](/en/agent-skills):** the installable ACTA skill that teaches coding agents the SDK, the API and the security model.
 - **[MCP](/en/mcp):** the read-only documentation server, per-client setup (Claude, Cursor, VS Code, Windsurf), and troubleshooting.
 - **[Prompt Recipes](/en/ai-prompts):** concrete examples to get the most out of the MCP.
 - **[Identity for AI Agents](/en/agent-identity):** verifiable credentials applied to agents.
