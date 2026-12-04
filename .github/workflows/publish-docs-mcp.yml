@@ -34,14 +34,17 @@ jobs:
         run: node scripts/smoke-test.mjs
 
       # npmjs.org is the registry end users install from (npx -y @acta-team/docs-mcp).
+      # Trusted publishing: npm authenticates this workflow through GitHub OIDC
+      # (id-token: write above), so there is no npm token to store or rotate, and
+      # the release gets provenance. It needs npm 11.5.1 or newer, hence Node 24.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
           scope: "@acta-team"
 
       # Skip when this version is already on npm (a re-run, or a manual publish
-      # by a maintainer); any other failure, such as a missing token, fails the job.
+      # by a maintainer); any other failure fails the job.
       - name: Publish to npmjs.org
         working-directory: packages/docs-mcp
         run: |
@@ -51,8 +54,6 @@ jobs:
           else
             npm publish --access public --ignore-scripts
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # GitHub Packages: this is what populates the "Packages" panel on the repo page.
       - uses: actions/setup-node@v4
